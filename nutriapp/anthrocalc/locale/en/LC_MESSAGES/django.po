@@ -1,0 +1,1240 @@
+# English translations for anthrocalc project.
+# Copyright (C) 2026
+# This file is distributed under the same license as the anthrocalc project.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: 0.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-25 19:31-0600\n"
+"PO-Revision-Date: 2026-11-25 00:00-0600\n"
+"Last-Translator: tian\n"
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: anthrocalc/person_utils.py:52 anthrocalc/person_utils.py:56
+#: anthrocalc/person_utils.py:81
+#, python-format
+msgid "%(count)s %(unit)s"
+msgstr ""
+
+# ==================== Age (person_utils.py) ====================
+#: anthrocalc/person_utils.py:54 anthrocalc/person_utils.py:73
+msgid "a"
+msgid_plural "as"
+msgstr[0] "y"
+msgstr[1] "years"
+
+#: anthrocalc/person_utils.py:58 anthrocalc/person_utils.py:75
+msgid "m"
+msgid_plural "meses"
+msgstr[0] "m"
+msgstr[1] "months"
+
+#: anthrocalc/person_utils.py:77
+msgid "d"
+msgid_plural "días"
+msgstr[0] "d"
+msgstr[1] "days"
+
+#: anthrocalc/templates/anthrocalc/base.html:6
+#: anthrocalc/templates/anthrocalc/base.html:14
+msgid "Nutriacción"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/base.html:17
+#: anthrocalc/templates/anthrocalc/landing.html:4
+msgid "Inicio"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/base.html:18
+#: anthrocalc/templates/anthrocalc/community_list.html:7
+msgid "Comunidades"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/base.html:19
+msgid "Listado de Niños"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/base.html:20
+#: anthrocalc/templates/anthrocalc/visit_list.html:6
+msgid "Listado de Visitas"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/base.html:21
+#: anthrocalc/templates/anthrocalc/metric_list.html:6
+msgid "Listado de Métricas"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/base.html:22
+#: anthrocalc/templates/anthrocalc/landing.html:129
+msgid "Administración"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/base.html:39
+msgid "Plataforma de seguimiento nutricional y antropométrico infantil"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_confirm_delete.html:9
+msgid "Confirmar eliminación"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_confirm_delete.html:12
+#, python-format
+msgid ""
+"¿Está seguro de que desea eliminar la comunidad <strong>%(name)s</strong>?"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_confirm_delete.html:16
+#: anthrocalc/templates/anthrocalc/community_form.html:17
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:206
+#: anthrocalc/templates/anthrocalc/environmentmetric_form.html:14
+#: anthrocalc/templates/anthrocalc/householdstatus_form.html:15
+msgid "Cancelar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_confirm_delete.html:17
+msgid "Eliminar definitivamente"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_form.html:10
+msgid "Editar Comunidad"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_form.html:10
+msgid "Nueva Comunidad"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_form.html:18
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:190
+#: anthrocalc/templates/anthrocalc/environmentmetric_form.html:10
+#: anthrocalc/templates/anthrocalc/householdstatus_form.html:10
+#: anthrocalc/templates/anthrocalc/visit_detail.html:44
+msgid "Guardar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:8
+msgid "Gestión de comunidades, caseríos y sectores atendidos."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:11
+#: anthrocalc/templates/anthrocalc/community_roster.html:97
+#: anthrocalc/templates/anthrocalc/generic_list.html:9
+#: anthrocalc/templates/anthrocalc/patient_list.html:10
+msgid "Exportar CSV"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:12
+msgid "Crear nueva comunidad"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:19
+#: anthrocalc/templates/anthrocalc/patient_list.html:53
+msgid "Comunidad"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:20
+msgid "Municipio"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:21
+msgid "Departamento"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:22
+msgid "Encargado / Promotor"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:23
+#: anthrocalc/templates/anthrocalc/family_detail.html:47
+#: anthrocalc/templates/anthrocalc/generic_list.html:47
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:96
+#: anthrocalc/templates/anthrocalc/metric_list.html:18
+#: anthrocalc/templates/anthrocalc/patient_list.html:56
+#: anthrocalc/templates/anthrocalc/visit_list.html:17
+msgid "Acciones"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:34
+msgid "Jornada"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:35
+#: anthrocalc/templates/anthrocalc/landing.html:75
+#: anthrocalc/templates/anthrocalc/landing.html:94
+#: anthrocalc/templates/anthrocalc/landing.html:118
+msgid "Listado"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:36
+#: anthrocalc/templates/anthrocalc/community_roster.html:103
+#: anthrocalc/templates/anthrocalc/family_detail.html:33
+#: anthrocalc/templates/anthrocalc/generic_list.html:59
+#: anthrocalc/templates/anthrocalc/metric_list.html:30
+#: anthrocalc/templates/anthrocalc/patient_list.html:82
+#: anthrocalc/templates/anthrocalc/visit_list.html:28
+msgid "Editar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:37
+msgid "Eliminar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_list.html:42
+msgid "No hay comunidades registradas aún."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:6
+msgid "Jornada de medición masiva"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:6
+#: anthrocalc/templates/anthrocalc/community_roster.html:4
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:4
+#: anthrocalc/templates/anthrocalc/landing.html:4
+#: anthrocalc/templates/anthrocalc/landing.html:10
+#: anthrocalc/templates/anthrocalc/patient_detail.html:6
+msgid "Nutriaccion"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:13
+msgid "Jornada de Medición Masiva"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:15
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:11
+msgid "Comunidad:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:17
+msgid "Ver jornada en curso"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:23
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:24
+msgid "Volver al Listado"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:31
+msgid "Buscar niño en esta comunidad"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:33
+msgid "Nombre o código (filtra la tabla sin borrar datos)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:34
+msgid "Mostrar todos"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:36
+msgid "El filtro no recarga la página: los valores ya ingresados se conservan."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:47
+msgid "Datos Generales de la Jornada"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:88
+msgid "Registro de Mediciones por Niño"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:89
+msgid "Guarde por niño o al final. Deje en blanco a los ausentes."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:95
+#: anthrocalc/templates/anthrocalc/community_roster.html:119
+#: anthrocalc/templates/anthrocalc/family_detail.html:43
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:90
+#: anthrocalc/templates/anthrocalc/patient_list.html:50
+msgid "Código"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:96
+#: anthrocalc/templates/anthrocalc/community_roster.html:120
+msgid "Nombre del Niño"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:97
+#: anthrocalc/templates/anthrocalc/community_roster.html:121
+msgid "Tutor / Madre"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:98
+msgid "Fec. Nac."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:99
+msgid "Ant: Peso / Talla"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:102
+msgid "Peso"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:109
+msgid "Talla (cm) *"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:110
+msgid "Posición"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:111
+msgid "MUAC (cm)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:112
+#: anthrocalc/templates/anthrocalc/community_roster.html:131
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:3
+#: anthrocalc/templates/anthrocalc/metric_detail.html:17
+#: anthrocalc/templates/anthrocalc/visit_detail.html:58
+msgid "Edema"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:113
+msgid "Notas / Observaciones"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:114
+msgid "Estado / Guardar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:182
+msgid "Guardado"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:197
+msgid "No hay niños registrados en esta comunidad para ingresar mediciones."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_mass_visit.html:209
+msgid "Guardar Jornada de Medición"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:4
+msgid "Listado y planilla de campo"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:55
+msgid "Planilla de Campo / Jornada de Medición"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:59
+msgid "Fecha:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:60
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:32
+msgid "Encargado:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:75
+msgid "Líder / Promotor encargado:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:77
+msgid "Total Niños:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:78
+msgid "Última Medición:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:82
+msgid "Sin registros"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:91
+msgid "Nueva Jornada de Medición"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:94
+msgid "Imprimir Planilla de Campo"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:100
+msgid "Registrar Nuevo Niño"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:108
+msgid "Ordenar por:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:109
+#: anthrocalc/templates/anthrocalc/family_detail.html:44
+#: anthrocalc/templates/anthrocalc/patient_list.html:51
+msgid "Nombre"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:110
+msgid "Fecha de nacimiento"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:122
+msgid "Fec. Nac. (Edad)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:123
+msgid "Sexo"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:124
+msgid "Medición Anterior"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:125
+msgid "Última Medición"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:126
+msgid "Estado Nutricional"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:128
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:92
+#: anthrocalc/templates/anthrocalc/metric_list.html:16
+#: anthrocalc/templates/anthrocalc/patient_detail.html:48
+msgid "Peso (kg)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:129
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:93
+#: anthrocalc/templates/anthrocalc/patient_detail.html:49
+msgid "Talla (cm)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:130
+msgid "MUAC"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:132
+msgid "Observaciones"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:166
+msgid "Sin registro previo"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:179
+msgid "Sin mediciones"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:197
+msgid "No hay niños registrados en esta comunidad."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:200
+msgid "Registrar primer niño"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:212
+msgid "Historial de Jornadas en la Comunidad"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/community_roster.html:223
+msgid "visitas"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/environmentmetric_form.html:5
+msgid "Observaciones de Entorno para la Visita"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/family_detail.html:7
+#: anthrocalc/templates/anthrocalc/patient_detail.html:18
+msgid "Familia:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/family_detail.html:13
+msgid "Sin comunidad asignada"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/family_detail.html:19
+#: anthrocalc/templates/anthrocalc/visit_detail.html:101
+msgid "Registrar Estado de Hogar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/family_detail.html:21
+#: anthrocalc/templates/anthrocalc/patient_detail.html:166
+#: anthrocalc/templates/anthrocalc/visit_detail.html:128
+msgid "Regresar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/family_detail.html:29
+msgid "Estado de hogar más reciente:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/family_detail.html:39
+msgid "Niños en esta familia"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/family_detail.html:45
+#: anthrocalc/templates/anthrocalc/patient_list.html:52
+msgid "Fecha de Nacimiento"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/family_detail.html:46
+#: anthrocalc/templates/anthrocalc/patient_list.html:55
+msgid "Mediciones"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/family_detail.html:58
+#: anthrocalc/templates/anthrocalc/generic_list.html:57
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:123
+#: anthrocalc/templates/anthrocalc/metric_list.html:29
+#: anthrocalc/templates/anthrocalc/patient_list.html:81
+#: anthrocalc/templates/anthrocalc/visit_list.html:27
+msgid "Ver"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/family_detail.html:63
+msgid "No hay niños registrados en esta familia."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/generic_list.html:11
+msgid "Crear nuevo"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/generic_list.html:21
+#: anthrocalc/templates/anthrocalc/patient_list.html:25
+msgid "Filtrar por Comunidad:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/generic_list.html:25
+#: anthrocalc/templates/anthrocalc/patient_list.html:29
+msgid "-- Todas las comunidades --"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/generic_list.html:33
+#: anthrocalc/templates/anthrocalc/patient_list.html:40
+msgid "Limpiar filtro"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/generic_list.html:65
+msgid "No hay registros disponibles."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/householdstatus_form.html:5
+msgid "Estado del Hogar para la Familia:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:4
+#: anthrocalc/templates/anthrocalc/metric_detail.html:18
+#: anthrocalc/templates/anthrocalc/visit_detail.html:59
+msgid "Diarrea"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:5
+#: anthrocalc/templates/anthrocalc/metric_detail.html:19
+#: anthrocalc/templates/anthrocalc/visit_detail.html:60
+msgid "Vómitos incoercibles"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:6
+#: anthrocalc/templates/anthrocalc/metric_detail.html:20
+#: anthrocalc/templates/anthrocalc/visit_detail.html:61
+msgid "Convulsiones"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:7
+#: anthrocalc/templates/anthrocalc/metric_detail.html:21
+#: anthrocalc/templates/anthrocalc/visit_detail.html:62
+msgid "Letargo / No alerta"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:8
+#: anthrocalc/templates/anthrocalc/metric_detail.html:22
+#: anthrocalc/templates/anthrocalc/visit_detail.html:63
+msgid "Inconsciencia"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:9
+#: anthrocalc/templates/anthrocalc/metric_detail.html:23
+#: anthrocalc/templates/anthrocalc/visit_detail.html:64
+msgid "Hipoglucemia"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:10
+#: anthrocalc/templates/anthrocalc/metric_detail.html:24
+#: anthrocalc/templates/anthrocalc/visit_detail.html:65
+msgid "Fiebre alta"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:11
+#: anthrocalc/templates/anthrocalc/metric_detail.html:25
+#: anthrocalc/templates/anthrocalc/visit_detail.html:66
+msgid "Hipotermia"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:12
+#: anthrocalc/templates/anthrocalc/metric_detail.html:26
+#: anthrocalc/templates/anthrocalc/visit_detail.html:67
+msgid "Deshidratación severa"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:13
+#: anthrocalc/templates/anthrocalc/metric_detail.html:27
+#: anthrocalc/templates/anthrocalc/visit_detail.html:68
+msgid "Infección de las vías respiratorias bajas"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:14
+#: anthrocalc/templates/anthrocalc/metric_detail.html:28
+#: anthrocalc/templates/anthrocalc/visit_detail.html:69
+msgid "Anemia severa"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:15
+#: anthrocalc/templates/anthrocalc/metric_detail.html:29
+#: anthrocalc/templates/anthrocalc/visit_detail.html:70
+msgid "Signos oculares de deficiencia de Vit A"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/includes/clinical_sign_states.html:16
+#: anthrocalc/templates/anthrocalc/metric_detail.html:30
+#: anthrocalc/templates/anthrocalc/visit_detail.html:71
+msgid "Lesiones cutáneas"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:4
+msgid "Jornada de medición"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:9
+msgid "Jornada de Medición"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:18
+msgid "Incluir niño"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:21
+msgid "Nueva Jornada"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:37
+msgid "Notas:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:49
+msgid "Buscar niño para incluir en esta jornada"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:51
+#: anthrocalc/templates/anthrocalc/patient_list.html:22
+msgid "Nombre o código"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:52
+#: anthrocalc/templates/anthrocalc/patient_list.html:36
+msgid "Buscar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:53
+msgid "Cerrar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:59
+msgid ""
+"Niños de esta comunidad que aún no están en la jornada. Incluir no modifica "
+"mediciones ya guardadas."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:72
+msgid "Incluir"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:78
+msgid "Ningún niño disponible coincide, o ya están en la jornada."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:86
+msgid "Visitas registradas"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:91
+#: anthrocalc/templates/anthrocalc/metric_list.html:14
+#: anthrocalc/templates/anthrocalc/visit_list.html:15
+msgid "Niño"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:94
+msgid "Estado nutricional"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:95
+msgid "Registrado por"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/jornada_detail.html:128
+msgid "No hay visitas en esta jornada."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:12
+msgid "Sistema de Registro y Análisis Antropométrico y Nutricional Infantil"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:15
+msgid ""
+"Plataforma integral para el seguimiento longitudinal del crecimiento "
+"infantil, registro de visitas en campo y evaluación de indicadores "
+"socioambientales para la prevención y atención temprana de la malnutrición."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:20
+msgid "Comunidades y Jornadas"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:23
+msgid "Ver Niños Registrados"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:26
+msgid "Registrar Visita"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:29
+msgid "Panel de Administración"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:34
+msgid "Inicia sesión para acceder al sistema."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:35
+msgid "Iniciar sesión"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:41
+msgid "Resumen del Sistema"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:45
+msgid "Comms."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:49
+msgid "Niños"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:53
+msgid "Visitas"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:57
+msgid "Métricas"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:69
+msgid "Niños y Familias"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:71
+msgid ""
+"Gestión de perfiles infantiles, fechas de nacimiento, género y familias."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:76
+msgid "Nuevo"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:79
+msgid ""
+"Ingresa informacion socio-ambiental de la familia. Manejo de multiples hijos "
+"por familia. Control de diversidad nutricional, criterios WASH, etc."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:88
+msgid "Visitas de Control"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:90
+msgid ""
+"Registro y seguimiento periódico de consultas en campo, jornadas "
+"comunitarias y controles nutricionales."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:95
+#: anthrocalc/templates/anthrocalc/landing.html:119
+msgid "Nueva"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:99
+msgid ""
+"Diseñado para campañas de lucha contra la malnutrición pero flexible para "
+"uso individual."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:109
+msgid "Métricas y Diagnóstico"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:111
+msgid ""
+"Cálculo de puntuaciones Z (peso/edad, talla/edad, peso/talla; basado en "
+"pygrow2 y tablas de la OMS), opcionalmente perímetro braquial (MUAC) y "
+"signos clínicos."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:114
+msgid ""
+"Buscamos ir mas allá basados en métodos de modelos mixtos. Comparar cada "
+"niño con su potencial de crecimiento, no solo con la OMS."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:131
+msgid ""
+"Area para administrar usuarios, permisos, catálogos socioambientales y "
+"configuración."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:135
+msgid "Ir al Admin"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:149
+msgid "Información General del Proyecto"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:151
+msgid ""
+"Nutriaccion es una plataforma desarrollada para fortalecer las labores "
+"operativas y analíticas de promotores de salud y organizaciones que trabajan "
+"en la prevención y erradicación de la malnutrición."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:155
+msgid "Origen y Propósito:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:156
+msgid ""
+"Creado originalmente para apoyar las campañas nutricionales de la Asociación "
+"Qachuu Aloom en Rabinal, Baja Verapaz, Guatemala, con la misión de mejorar "
+"la salud y calidad de vida de infantes y familias de cualquier lugar."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:159
+msgid "Enfoque Integral y Multivariable:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:160
+msgid ""
+"Integra el seguimiento antropométrico con variables del entorno del hogar "
+"(fuentes de agua, saneamiento, materiales de vivienda) y prácticas de "
+"nutrición (lactancia, diversidad alimentaria)."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:163
+msgid "Software Libre y Abierto:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:164
+msgid ""
+"Licenciado bajo GNU GPL v3 para facilitar su adopción y despliegue por parte "
+"de organizaciones comunitarias y del sector salud."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:174
+msgid "Contacto y Soporte"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:176
+msgid ""
+"¿Tienes dudas, comentarios, requieres soporte técnico o te gustaría "
+"colaborar en el desarrollo de Nutriaccion?"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/landing.html:179
+msgid ""
+"Puedes ponerte en contacto directamente a través de correo electrónico o "
+"colaborar directamente en el proyecto:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_detail.html:6
+msgid "Medición del niño:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_detail.html:7
+#: anthrocalc/templates/anthrocalc/visit_detail.html:17
+msgid "Fecha de visita:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_detail.html:9
+#: anthrocalc/templates/anthrocalc/visit_detail.html:52
+msgid "Peso:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_detail.html:10
+#: anthrocalc/templates/anthrocalc/visit_detail.html:53
+msgid "Altura:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_detail.html:11
+msgid "MUAC:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_detail.html:15
+msgid "Signos de peligro detectados:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_detail.html:37
+#: anthrocalc/templates/anthrocalc/visit_detail.html:76
+msgid "Editar esta medición."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_detail.html:39
+msgid "Volver a Visita."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_detail.html:40
+msgid "Información del Niño."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_detail.html:42
+msgid "Listado de Mediciones."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_form.html:11
+msgid "Creando medición para:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_form.html:11
+msgid "Nueva Medición"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_form.html:16
+#: anthrocalc/templates/anthrocalc/patient_confirm_delete.html:7
+#: anthrocalc/templates/anthrocalc/patient_form.html:58
+#: anthrocalc/templates/anthrocalc/visit_confirm_delete.html:7
+#: anthrocalc/templates/anthrocalc/visit_form.html:12
+msgid "Submit"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_list.html:7
+msgid ""
+"Revisa las mediciones por visita, con acceso directo para editar o ver "
+"detalles."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_list.html:9
+msgid "Crear nueva medición"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_list.html:15
+msgid "Fecha de Visita"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_list.html:17
+msgid "Altura (cm)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_list.html:31
+#: anthrocalc/templates/anthrocalc/visit_list.html:29
+msgid "Borrar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/metric_list.html:36
+msgid "No hay métricas registradas todavía."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_confirm_delete.html:6
+msgid "¿Estás seguro que deseas borrar el paciente \\"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:6
+msgid "Individual"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:9
+msgid "Información de:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:12
+msgid "Sexo:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:14
+msgid "Fecha de nacimiento:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:16
+msgid "Fecha de ingreso al programa:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:23
+#: anthrocalc/templates/anthrocalc/patient_list.html:76
+msgid "Sin familia asignada"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:26
+msgid "Mediciones:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:28
+msgid "Estado nutricional:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:35
+msgid "Sin datos"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:41
+msgid "Visitas y Medidas"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:46
+msgid "Visita"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:47
+msgid "Edad"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:50
+msgid "Peso (lb)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:54
+msgid "Estado"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:124
+msgid "No hay visitas registradas aún."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:129
+msgid "Gráficas de Crecimiento (Patrones OMS)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:133
+msgid "Talla para la Edad (HAZ)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:135
+msgid "Gráfica Talla para la Edad (HAZ)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:141
+msgid "Peso para la Edad (WAZ)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:143
+msgid "Gráfica Peso para la Edad (WAZ)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:149
+msgid "Peso para la Talla (WHZ)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:151
+msgid "Gráfica Peso para la Talla (WHZ)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:159
+msgid "Editar información."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:160
+msgid "Borrar niño"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:163
+msgid "Agregar visita al paciente"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_detail.html:164
+msgid "Agregar medición directa"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_list.html:6
+msgid "Niños registrados"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_list.html:7
+msgid ""
+"Consulta los datos básicos de cada niño y accede a su historial de visitas."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_list.html:11
+msgid "Agregar nuevo niño"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_list.html:19
+msgid "Buscar:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_list.html:54
+msgid "Familia"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_list.html:69
+msgid "Sin asignar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/patient_list.html:87
+msgid "No hay niños registrados aún."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_confirm_delete.html:6
+msgid "¿Estás seguro que deseas borrar esta visita \\"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:5
+msgid "Visita del niño:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:7
+msgid "Información del niño"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:8
+msgid "Código:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:9
+msgid "Nombre del familiar:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:10
+msgid "Nacido en:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:16
+msgid "Información de visita"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:19
+msgid "Jornada:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:25
+#: anthrocalc/templates/anthrocalc/visit_detail.html:35
+msgid "Sin jornada"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:33
+msgid "Asignar a jornada"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:48
+msgid "En esta visita se realizó:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:51
+msgid "Medición:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:56
+msgid "¡Atención! Signos de peligro detectados:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:80
+msgid "Observaciones:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:86
+msgid "Estado del Hogar (Condiciones Generales)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:89
+msgid "Estado registrado el:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:90
+msgid "Fuente de agua:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:91
+msgid "Saneamiento:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:92
+msgid "Material del piso:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:93
+msgid "Material de paredes:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:94
+msgid "Material del techo:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:95
+msgid "Ingresos (Proxy):"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:96
+msgid "Registrar Nuevo Estado de Hogar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:97
+msgid "Actualizar condiciones de este Hogar"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:100
+msgid "No se ha registrado el hogar para esta familia."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:108
+msgid "Observaciones de Entorno (esta visita)"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:111
+msgid "Puntaje de diversidad dietética:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:112
+msgid "Lactancia:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:113
+msgid "Inmunización al día:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:114
+msgid "Enfermedad reciente:"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:115
+msgid "Editar observaciones"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:118
+msgid "Agregar observaciones de visita"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_detail.html:126
+msgid "Medir"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_form.html:10
+msgid "Agregar medición"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_list.html:7
+msgid ""
+"Revisa las visitas recientes, accede a los detalles y edita o elimina con un "
+"solo clic."
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_list.html:9
+msgid "Crear Visita"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_list.html:14
+msgid "Fecha"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_list.html:16
+msgid "Notas"
+msgstr ""
+
+#: anthrocalc/templates/anthrocalc/visit_list.html:34
+msgid "No hay visitas registradas todavía."
+msgstr ""
+

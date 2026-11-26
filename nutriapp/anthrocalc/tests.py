@@ -63,6 +63,14 @@ class AgeFormattingTests(TestCase):
         self.assertEqual(format_age_full(None), "")
         self.assertEqual(format_age_string({"months": None}), "")
 
+    def test_english_translations(self):
+        with override("en"):
+            self.assertEqual(format_age_string({"months": 5, "days": 10}), "5 months")
+            self.assertEqual(format_age_string({"months": 24, "days": 20}), "2 years")
+            self.assertEqual(
+                format_age_full({"months": 27, "days": 5}), "2 years 3 months 5 days"
+            )
+
 
 class BaseAuthenticatedTestCase(TestCase):
     def setUp(self):
