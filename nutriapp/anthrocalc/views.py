@@ -37,6 +37,8 @@ from .person_utils import (
     calculate_age_at_date,
     fetch_historical_metrics,
     fetch_metrics_from_visits,
+    format_age_full,
+    format_age_string,
     get_nutritional_status,
 )
 
@@ -143,8 +145,7 @@ class PatientDetail(DetailView):
         measured = []
         for item in visits_metrics:
             age = calculate_age_at_date(self.object, item["visit"].date)
-            item["age_days"] = age["days"]
-            item["age_months"] = age["months"]
+            item["age_str"] = format_age_full(age)
             item["is_latest_measured"] = False
             if item["metric"]:
                 prev = measured[-1]["metric"] if measured else None
@@ -652,6 +653,7 @@ class CommunityDetail(DetailView):
             roster.append({
                 "patient": patient,
                 "age_months": age_info.get("months"),
+                "age_str": format_age_string(age_info),
                 "prev_visit": prev_visit,
                 "prev_metric": prev_metric,
                 "latest_visit": latest_visit,
@@ -898,6 +900,7 @@ class CommunityMassVisit(View):
             data.append({
                 "patient": p,
                 "age_months": age_info.get("months"),
+                "age_str": format_age_string(age_info),
                 "prev_visit": prev_visit,
                 "prev_metric": prev_metric,
                 "saved": saved_metric is not None,

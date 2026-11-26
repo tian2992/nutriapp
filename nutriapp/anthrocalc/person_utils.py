@@ -24,6 +24,41 @@ def calculate_age_at_date(patient, reference_date):
     return {"days": plus_days, "months": math.floor(age_months), "months_float": age_months, "dob_days": dob_days}
 
 
+def format_age_string(age_info):
+    """Return a compact, human-readable age string from calculate_age_at_date output.
+
+    Uses years when the age is 12 months or more, otherwise months. Days are
+    omitted because list views need a short label.
+    """
+    months = age_info.get("months") if age_info else None
+    if months is None:
+        return ""
+    if months >= 12:
+        years = months // 12
+        return f"{years}y"
+    return f"{months}m"
+
+
+def format_age_full(age_info):
+    """Return a full age string (years, months, days) from calculate_age_at_date output.
+
+    Example: \"2y 3m 4d\". Used on detail views where precision matters.
+    """
+    if not age_info or age_info.get("months") is None:
+        return ""
+    years = age_info["months"] // 12
+    months = age_info["months"] % 12
+    days = int(round(age_info.get("days") or 0))
+    parts = []
+    if years:
+        parts.append(f"{years}y")
+    if months:
+        parts.append(f"{months}m")
+    if days or not parts:
+        parts.append(f"{days}d")
+    return " ".join(parts)
+
+
 def calculate_zscore_for_metric(metric):
     """
     Calculates WAZ, HAZ, and WHZ for a given Metric instance using pygrowup.

@@ -129,8 +129,8 @@
                         <td>{{ pdata.patient.mother_name|default:pdata.patient.family.responsible_name|default:"-" }}</td>
                         <td class="small">
                             {{ pdata.patient.dob|date:"Y-m-d" }}
-                            {% if pdata.age_months is not None %}
-                                <span class="text-muted">({{ pdata.age_months }}m)</span>
+                            {% if pdata.age_str %}
+                                <span class="text-muted">({{ pdata.age_str }})</span>
                             {% endif %}
                         </td>
                         <td class="small text-center table-secondary text-dark">

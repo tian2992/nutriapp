@@ -148,8 +148,8 @@
                 </td>
                 <td>
                     {{ row.patient.dob|date:"Y-m-d" }}
-                    {% if row.age_months is not None %}
-                        <small class="text-muted">({{ row.age_months }}m)</small>
+                    {% if row.age_str %}
+                        <small class="text-muted">({{ row.age_str }})</small>
                     {% endif %}
                 </td>
                 <td class="text-center">{{ row.patient.gender }}</td>
