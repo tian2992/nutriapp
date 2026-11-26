@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import override
 
 from .analytics import build_longform_dataframe
 from .forms import EnvironmentMetricForm, MassMeasurementRowForm, MetricForm, PatientForm
@@ -19,9 +20,48 @@ from .models import (
     Visit,
     WaterSource,
 )
-from .person_utils import get_nutritional_status
+from .person_utils import (
+    calculate_age_at_date,
+    format_age_full,
+    format_age_string,
+    get_nutritional_status,
+)
 
 User = get_user_model()
+
+
+class AgeFormattingTests(TestCase):
+    def test_list_view_uses_months_under_a_year(self):
+        with override("es"):
+            self.assertEqual(format_age_string({"months": 5, "days": 10}), "5 meses")
+            self.assertEqual(format_age_string({"months": 11, "days": 5}), "11 meses")
+
+    def test_list_view_switches_to_years_at_twelve_months(self):
+        with override("es"):
+            self.assertEqual(format_age_string({"months": 12, "days": 0}), "1 a")
+            self.assertEqual(format_age_string({"months": 24, "days": 20}), "2 as")
+            self.assertEqual(format_age_string({"months": 36, "days": 5}), "3 as")
+
+    def test_full_view_includes_years_months_and_days(self):
+        with override("es"):
+            self.assertEqual(
+                format_age_full({"months": 27, "days": 5}), "2 as 3 meses 5 días"
+            )
+
+    def test_full_view_without_months(self):
+        with override("es"):
+            self.assertEqual(format_age_full({"months": 12, "days": 10}), "1 a 10 días")
+
+    def test_full_view_young_child_uses_months_and_days(self):
+        with override("es"):
+            self.assertEqual(
+                format_age_full({"months": 3, "days": 2}), "3 meses 2 días"
+            )
+
+    def test_unknown_age_returns_empty_string(self):
+        self.assertEqual(format_age_string({}), "")
+        self.assertEqual(format_age_full(None), "")
+        self.assertEqual(format_age_string({"months": None}), "")
 
 
 class BaseAuthenticatedTestCase(TestCase):

@@ -3,6 +3,8 @@ import pygrowup
 import logging
 import datetime
 import math
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 logger = logging.getLogger(__name__)
 
@@ -24,39 +26,59 @@ def calculate_age_at_date(patient, reference_date):
     return {"days": plus_days, "months": math.floor(age_months), "months_float": age_months, "dob_days": dob_days}
 
 
+def _age_parts(age_info):
+    """Split an age into (years, months, days) integer tuples from age info."""
+    if not age_info or age_info.get("months") is None:
+        return None
+    months_total = age_info["months"]
+    years = months_total // 12
+    months = months_total % 12
+    days = int(round(age_info.get("days") or 0))
+    return years, months, days
+
+
 def format_age_string(age_info):
-    """Return a compact, human-readable age string from calculate_age_at_date output.
+    """Return a compact, translatable age string for list views.
 
     Uses years when the age is 12 months or more, otherwise months. Days are
-    omitted because list views need a short label.
+    omitted because list views need a short label. Unit words use the active
+    Django translation context (Spanish by default).
     """
-    months = age_info.get("months") if age_info else None
-    if months is None:
+    parts = _age_parts(age_info)
+    if parts is None:
         return ""
-    if months >= 12:
-        years = months // 12
-        return f"{years}y"
-    return f"{months}m"
+    years, months, _days = parts
+    if years:
+        return _("%(count)s %(unit)s") % {
+            "count": years,
+            "unit": ngettext("a", "as", years),
+        }
+    return _("%(count)s %(unit)s") % {
+        "count": months,
+        "unit": ngettext("m", "meses", months),
+    }
 
 
 def format_age_full(age_info):
-    """Return a full age string (years, months, days) from calculate_age_at_date output.
+    """Return a full, translatable age string (years, months, days).
 
-    Example: \"2y 3m 4d\". Used on detail views where precision matters.
+    Example: \"2 as 3 meses 5 días\". Used on detail views where precision matters.
     """
-    if not age_info or age_info.get("months") is None:
+    parts = _age_parts(age_info)
+    if parts is None:
         return ""
-    years = age_info["months"] // 12
-    months = age_info["months"] % 12
-    days = int(round(age_info.get("days") or 0))
-    parts = []
+    years, months, days = parts
+    segments = []
     if years:
-        parts.append(f"{years}y")
+        segments.append((years, ngettext("a", "as", years)))
     if months:
-        parts.append(f"{months}m")
-    if days or not parts:
-        parts.append(f"{days}d")
-    return " ".join(parts)
+        segments.append((months, ngettext("m", "meses", months)))
+    if days or not segments:
+        segments.append((days, ngettext("d", "días", days)))
+
+    # Keep the numeric value as a digit so it respects the locale's number
+    # formatting, while the unit word is translated.
+    return " ".join(_("%(count)s %(unit)s") % {"count": count, "unit": unit} for count, unit in segments)
 
 
 def calculate_zscore_for_metric(metric):
