@@ -185,6 +185,75 @@
       tags:
         - app_setup
 
+    - name: Configure CrowdSec acquisition for the application nginx log
+      block:
+        - name: Check for existing CrowdSec acquisition configuration
+          stat:
+            path: /etc/crowdsec/acquis.d/nutriapp-nginx.yaml
+          register: crowdsec_acquisition_before
+
+        - name: Install CrowdSec acquisition configuration
+          copy:
+            dest: /etc/crowdsec/acquis.d/nutriapp-nginx.yaml
+            content: |
+              filenames:
+                - /opt/nutriapp/logs/nginx/access.log
+              labels:
+                type: nginx
+              source: file
+            owner: root
+            group: root
+            mode: '0644'
+            backup: yes
+          register: crowdsec_acquisition
+
+        - name: Validate CrowdSec configuration
+          command: crowdsec -t
+          changed_when: false
+          when: crowdsec_acquisition.changed
+          register: crowdsec_validation
+
+        - name: Restart CrowdSec after acquisition changes
+          service:
+            name: crowdsec
+            state: restarted
+          when: crowdsec_acquisition.changed
+
+      rescue:
+        - name: Restore previous CrowdSec acquisition configuration
+          copy:
+            src: "{{ crowdsec_acquisition.backup_file }}"
+            dest: /etc/crowdsec/acquis.d/nutriapp-nginx.yaml
+            remote_src: yes
+          when:
+            - crowdsec_acquisition is defined
+            - crowdsec_acquisition.backup_file is defined
+
+        - name: Remove new CrowdSec acquisition configuration after failure
+          file:
+            path: /etc/crowdsec/acquis.d/nutriapp-nginx.yaml
+            state: absent
+          when:
+            - crowdsec_acquisition is defined
+            - crowdsec_acquisition.changed | default(false)
+            - crowdsec_acquisition.backup_file is not defined
+            - not crowdsec_acquisition_before.stat.exists
+
+        - name: Restart CrowdSec with restored configuration
+          service:
+            name: crowdsec
+            state: restarted
+          when:
+            - crowdsec_validation is defined
+            - crowdsec_validation is succeeded
+            - not (crowdsec_validation.skipped | default(false))
+
+        - name: Report CrowdSec configuration failure
+          fail:
+            msg: CrowdSec acquisition configuration failed; the previous configuration was restored.
+      tags:
+        - crowdsec
+
     - name: Start Docker Compose stack
       community.docker.docker_compose_v2:
         project_src: "{{ project_dir }}"
