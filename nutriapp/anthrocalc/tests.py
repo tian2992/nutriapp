@@ -292,6 +292,32 @@ class MetricCreationTests(BaseAuthenticatedTestCase):
         metric = Metric.objects.get(visit=visit)
         self.assertEqual(metric.weight, 11.0)
 
+    def test_metric_form_standing_is_de_pie_or_acostado(self):
+        visit = Visit.objects.create(patient=self.patient)
+        page = self.client.get(reverse("metrics:new") + f"?visit={visit.id}")
+        self.assertContains(page, "Cómo fue medido")
+        self.assertContains(page, "De pie")
+        self.assertContains(page, "Acostado")
+        form = MetricForm(
+            data={
+                "visit": visit.pk,
+                "weight": "10",
+                "height": "80",
+                "standing_or_upright": "False",
+            }
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertIs(form.cleaned_data["standing_or_upright"], False)
+        self.assertEqual(form.fields["standing_or_upright"].label, "Cómo fue medido")
+
+        metric = form.save()
+        edit = MetricForm(instance=metric)
+        self.assertEqual(edit.initial["standing_or_upright"], "False")
+        self.assertEqual(
+            edit.fields["standing_or_upright"].choices,
+            [("", "-- Posición --"), ("False", "Acostado"), ("True", "De pie")],
+        )
+
     def test_metric_edit_shows_child_and_date_and_saves_observaciones(self):
         visit = Visit.objects.create(
             patient=self.patient,

@@ -52,7 +52,7 @@ class PoundInputFormsE2ETests(PlaywrightTestCase):
 
         self.page.fill("#id_weight", "22.04")
         self.page.fill("#id_height", "75.0")
-        self.page.select_option("#id_standing_or_upright", label="No")
+        self.page.select_option("#id_standing_or_upright", label="Acostado")
 
         # Check real-time feedback badge
         feedback = self.page.locator(".weight-conversion-feedback").first.text_content()

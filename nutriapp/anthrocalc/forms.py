@@ -30,6 +30,14 @@ def coerce_yes_no_unknown(value):
     return None
 
 
+# Same posture choices as the mass-visit grid. Blank leaves the value unset.
+STANDING_CHOICES = (
+    ("", "-- Posición --"),
+    ("False", "Acostado"),
+    ("True", "De pie"),
+)
+
+
 class YesNoUnknownFormField(forms.TypedChoiceField):
     """Sí / No / Sin dato, stored as True / False / None."""
 
@@ -270,6 +278,13 @@ class MetricForm(forms.ModelForm):
         label="Observaciones",
         widget=forms.Textarea(attrs={"rows": 3}),
     )
+    standing_or_upright = forms.TypedChoiceField(
+        label="Cómo fue medido",
+        choices=STANDING_CHOICES,
+        coerce=coerce_yes_no_unknown,
+        empty_value=None,
+        required=False,
+    )
     multiple_visit = forms.ModelChoiceField(
         queryset=MultipleVisit.objects.none(),
         required=False,
@@ -308,6 +323,13 @@ class MetricForm(forms.ModelForm):
         # If visit is provided, patient is not strictly needed for creation here,
         # but we might want to make visit optional if patient is provided.
         self.fields["visit"].required = False
+        if not self.is_bound:
+            # The model stores a bool; the select options are the strings "True"/"False".
+            standing = self.initial.get("standing_or_upright")
+            if standing is True:
+                self.initial["standing_or_upright"] = "True"
+            elif standing is False:
+                self.initial["standing_or_upright"] = "False"
 
         patient = _resolve_patient(
             data=self.data or None,
@@ -477,7 +499,7 @@ class MassMeasurementRowForm(forms.Form):
         ),
     )
     standing_or_upright = forms.ChoiceField(
-        choices=[("", "-- Posición --"), ("False", "Acostado"), ("True", "De pie")],
+        choices=STANDING_CHOICES,
         required=False,
         widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
