@@ -11,6 +11,8 @@
 - [ ] poder unir jornadas
 - [ ] bug: [2026-12-12 17:11:29] [WARNING] [anthrocalc.person_utils:194] Error calculating WAZ: "t" value 3000-4000 outside of range. Range is birth to 10 years.
 [2026-12-12 17:11:29] [INFO] [anthrocalc.person_utils:127] WHZ skipped: height 137.5 cm outside WHO tables (45–120 cm)
+- [ ] mejoras a vista editar o crear: agregar el campo observaciones, cambiar titulo de visita al nombre de nino - fecha
+
 
 ## 2026-11-02
 
