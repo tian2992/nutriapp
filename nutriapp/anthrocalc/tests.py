@@ -147,6 +147,13 @@ class FloatFormattingViewsTests(BaseAuthenticatedTestCase):
         response = self.client.get(reverse("metrics:list"))
         self.assertContainsFloats(response, "12.35", "85.68")
 
+    def test_metric_list_links_patient(self):
+        response = self.client.get(reverse("metrics:list"))
+        self.assertContains(
+            response,
+            reverse("patients:detail", args=[self.patient.id]),
+        )
+
     def test_metric_detail_floatformat(self):
         response = self.client.get(reverse("metrics:detail", args=[self.metric.id]))
         self.assertContainsFloats(response, "12.35", "85.68", "14.50")

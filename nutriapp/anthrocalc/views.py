@@ -426,6 +426,7 @@ class MetricList(ExportableListView):
     ]
     new_url_name = "metrics:new"
     edit_url_name = "metrics:edit"
+    ordering = ["-visit__date"]
 
 
 @method_decorator(login_required, name="dispatch")
