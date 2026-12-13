@@ -147,9 +147,9 @@
                     {{ row.patient.mother_name|default:row.patient.family.responsible_name|default:"-" }}
                 </td>
                 <td>
-                    {{ row.patient.dob|date:"Y-m-d" }}
+                    <span{% if row.age_days %} title="{{ row.age_days }}"{% endif %}>{{ row.patient.dob|date:"Y-m-d" }}</span>
                     {% if row.age_str %}
-                        <small class="text-muted">({{ row.age_str }})</small>
+                        <small class="text-muted"{% if row.age_full %} title="{{ row.age_full }}"{% endif %}>({{ row.age_str }})</small>
                     {% endif %}
                 </td>
                 <td class="text-center">{{ row.patient.gender }}</td>

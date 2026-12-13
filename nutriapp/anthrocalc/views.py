@@ -8,7 +8,7 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.db.models.manager import BaseManager
 from django.forms import formset_factory
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template import context
 from django.urls import reverse, reverse_lazy
@@ -37,8 +37,9 @@ from .person_utils import (
     calculate_age_at_date,
     fetch_historical_metrics,
     fetch_metrics_from_visits,
+    format_age_days,
     format_age_full,
-    format_age_string,
+    format_age_years_months,
     get_nutritional_status,
 )
 
@@ -71,7 +72,9 @@ class ExportableListView(ListView):
     def export_csv(self):
         """Return an HTTP CSV response containing all items in the queryset formatted according to ``table_fields``."""
         response = HttpResponse(content_type="text/csv")
-        response["Content-Disposition"] = f'attachment; filename="{self.model.__name__.lower()}_list.csv"'
+        response["Content-Disposition"] = (
+            f'attachment; filename="{self.model.__name__.lower()}_list.csv"'
+        )
 
         writer = csv.writer(response)
         writer.writerow([f[1] for f in self.table_fields])
@@ -139,7 +142,9 @@ class PatientDetail(DetailView):
         """Return template context data containing chronological visits, calculated nutritional statuses, and measurement counts."""
         context = super().get_context_data(**kwargs)
         visits: BaseManager[Visit] = (
-            Visit.objects.filter(patient=self.object).order_by("date").prefetch_related("metric")
+            Visit.objects.filter(patient=self.object)
+            .order_by("date")
+            .prefetch_related("metric")
         )
         context["visits"] = visits
         visits_metrics = fetch_metrics_from_visits(visits)
@@ -161,7 +166,9 @@ class PatientDetail(DetailView):
 
         context["visits_metrics"] = visits_metrics
         context["measurement_count"] = len(measured)
-        context["latest_status_info"] = measured[-1]["status_info"] if measured else None
+        context["latest_status_info"] = (
+            measured[-1]["status_info"] if measured else None
+        )
         return context
 
 
@@ -327,7 +334,9 @@ class VisitDetail(DetailView):
         context["metrics"] = Metric.objects.filter(visit=self.object.id)
         context["env_metrics"] = EnvironmentMetric.objects.filter(visit=self.object.id)
         family = self.object.patient.family
-        context["household_status"] = family.status_as_of(self.object.date) if family else None
+        context["household_status"] = (
+            family.status_as_of(self.object.date) if family else None
+        )
         context["available_jornadas"] = jornadas_for_patient(self.object.patient)
         return context
 
@@ -350,7 +359,9 @@ class VisitDetail(DetailView):
         jornada = get_object_or_404(MultipleVisit, pk=raw)
         community = self.object.patient.community
         if community is None or jornada.community_id != community.id:
-            messages.error(request, "La jornada debe pertenecer a la comunidad del paciente.")
+            messages.error(
+                request, "La jornada debe pertenecer a la comunidad del paciente."
+            )
             return redirect(self.object.get_absolute_url())
 
         self.object.multiple_visit = jornada
@@ -373,6 +384,13 @@ class VisitCreation(CreateView):
         if "patient" in self.request.GET:
             initial["patient"] = self.request.GET["patient"]
         return initial
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        patient_id = self.request.GET.get("patient")
+        if patient_id:
+            context["patient"] = Patient.objects.filter(pk=patient_id).first()
+        return context
 
     def form_valid(self, form):
         if self.request.user.is_authenticated:
@@ -409,6 +427,7 @@ class MetricList(ExportableListView):
     ]
     new_url_name = "metrics:new"
     edit_url_name = "metrics:edit"
+    ordering = ["-visit__date"]
 
 
 @method_decorator(login_required, name="dispatch")
@@ -449,14 +468,18 @@ class MetricCreation(CreateView):
     def form_valid(self, form):
         if not form.cleaned_data.get("visit"):
             patient = form.cleaned_data.get("patient")
-            entered_by = self.request.user if self.request.user.is_authenticated else None
+            entered_by = (
+                self.request.user if self.request.user.is_authenticated else None
+            )
             visit = Visit.objects.create(
                 patient=patient,
                 multiple_visit=form.cleaned_data.get("multiple_visit"),
                 entered_by=entered_by,
             )
             form.instance.visit = visit
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        form.save_observaciones(self.object.visit)
+        return response
 
     def get_success_url(self):
         return reverse("visits:detail", args=(self.object.visit.id,))
@@ -468,6 +491,14 @@ class MetricCreation(CreateView):
 class MetricUpdate(UpdateView):
     model = Metric
     form_class = MetricForm
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("visit__patient")
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        form.save_observaciones(self.object.visit)
+        return response
 
     def get_success_url(self):
         return reverse("visits:detail", args=(self.object.visit.id,))
@@ -659,50 +690,62 @@ class CommunityDetail(DetailView):
 
             status_info = get_nutritional_status(latest_metric, prev_metric)
 
-            roster.append({
-                "patient": patient,
-                "age_months": age_info.get("months"),
-                "age_str": format_age_string(age_info),
-                "prev_visit": prev_visit,
-                "prev_metric": prev_metric,
-                "latest_visit": latest_visit,
-                "latest_metric": latest_metric,
-                "status_info": status_info,
-            })
+            roster.append(
+                {
+                    "patient": patient,
+                    "age_months": age_info.get("months"),
+                    "age_str": format_age_years_months(age_info),
+                    "age_full": format_age_full(age_info),
+                    "age_days": format_age_days(age_info),
+                    "prev_visit": prev_visit,
+                    "prev_metric": prev_metric,
+                    "latest_visit": latest_visit,
+                    "latest_metric": latest_metric,
+                    "status_info": status_info,
+                }
+            )
 
         context["roster"] = roster
         context["total_children"] = patients.count()
         context["roster_sort"] = sort
-        last_mv = MultipleVisit.objects.filter(community=community).order_by("-date").first()
+        last_mv = (
+            MultipleVisit.objects.filter(community=community).order_by("-date").first()
+        )
         context["last_measurement_date"] = last_mv.date if last_mv else None
-        context["multiple_visits"] = MultipleVisit.objects.filter(community=community).order_by("-date")[:10]
+        context["multiple_visits"] = MultipleVisit.objects.filter(
+            community=community
+        ).order_by("-date")[:10]
         return context
 
     def export_roster_csv(self):
         """Return a CSV attachment response containing the community roster and measurement history."""
         response = HttpResponse(content_type="text/csv")
         clean_name = self.object.name.lower().replace(" ", "_")
-        response["Content-Disposition"] = f'attachment; filename="comunidad_{clean_name}_listado.csv"'
+        response["Content-Disposition"] = (
+            f'attachment; filename="comunidad_{clean_name}_listado.csv"'
+        )
 
         writer = csv.writer(response)
-        writer.writerow([
-            "Código",
-            "Nombre del Niño",
-            "Tutor / Madre",
-            "Fecha de Nacimiento",
-            "Edad (meses)",
-            "Sexo",
-            "Fecha Medición Anterior",
-            "Peso Anterior (kg)",
-            "Altura Anterior (cm)",
-            "Fecha Última Medición",
-            "Peso Última Medición (kg)",
-            "Altura Última Medición (cm)",
-            "WHZ",
-            "WAZ",
-            "HAZ",
-            "Estado Nutricional",
-        ])
+        writer.writerow(
+            [
+                "Código",
+                "Nombre del Niño",
+                "Tutor / Madre",
+                "Fecha de Nacimiento",
+                "Edad (meses)",
+                "Sexo",
+                "Fecha Medición Anterior",
+                "Peso Anterior (kg)",
+                "Altura Anterior (cm)",
+                "Fecha Última Medición",
+                "Peso Última Medición (kg)",
+                "Altura Última Medición (cm)",
+                "WHZ",
+                "WAZ",
+                "HAZ",
+                "Estado Nutricional",
+            ]
+        )
 
         today = now().date()
         sort = self._roster_ordering()
@@ -736,24 +779,38 @@ class CommunityDetail(DetailView):
                 latest_visit, latest_metric = visits_metrics[-1]
             status_info = get_nutritional_status(latest_metric, prev_metric)
 
-            writer.writerow([
-                patient.code,
-                patient.name,
-                patient.family.responsible_name if patient.family else "",
-                patient.dob.strftime("%Y-%m-%d") if patient.dob else "",
-                age_info.get("months", ""),
-                patient.gender,
-                prev_visit.date.strftime("%Y-%m-%d") if prev_visit else "",
-                prev_metric.weight if prev_metric else "",
-                prev_metric.height if prev_metric else "",
-                latest_visit.date.strftime("%Y-%m-%d") if latest_visit else "",
-                latest_metric.weight if latest_metric else "",
-                latest_metric.height if latest_metric else "",
-                latest_metric.wfhz if latest_metric and latest_metric.wfhz is not None else "",
-                latest_metric.wfaz if latest_metric and latest_metric.wfaz is not None else "",
-                latest_metric.hfaz if latest_metric and latest_metric.hfaz is not None else "",
-                status_info.get("status", ""),
-            ])
+            writer.writerow(
+                [
+                    patient.code,
+                    patient.name,
+                    patient.family.responsible_name if patient.family else "",
+                    patient.dob.strftime("%Y-%m-%d") if patient.dob else "",
+                    age_info.get("months", ""),
+                    patient.gender,
+                    prev_visit.date.strftime("%Y-%m-%d") if prev_visit else "",
+                    prev_metric.weight if prev_metric else "",
+                    prev_metric.height if prev_metric else "",
+                    latest_visit.date.strftime("%Y-%m-%d") if latest_visit else "",
+                    latest_metric.weight if latest_metric else "",
+                    latest_metric.height if latest_metric else "",
+                    (
+                        latest_metric.wfhz
+                        if latest_metric and latest_metric.wfhz is not None
+                        else ""
+                    ),
+                    (
+                        latest_metric.wfaz
+                        if latest_metric and latest_metric.wfaz is not None
+                        else ""
+                    ),
+                    (
+                        latest_metric.hfaz
+                        if latest_metric and latest_metric.hfaz is not None
+                        else ""
+                    ),
+                    status_info.get("status", ""),
+                ]
+            )
         return response
 
 
@@ -787,16 +844,16 @@ class JornadaDetail(DetailView):
     context_object_name = "jornada"
 
     def get_queryset(self):
-        return MultipleVisit.objects.filter(community_id=self.kwargs["community_id"]).select_related(
-            "community"
-        )
+        return MultipleVisit.objects.filter(
+            community_id=self.kwargs["community_id"]
+        ).select_related("community")
 
     def _search_results(self, query):
         if not query:
             return []
-        already_on_jornada = Visit.objects.filter(multiple_visit=self.object).values_list(
-            "patient_id", flat=True
-        )
+        already_on_jornada = Visit.objects.filter(
+            multiple_visit=self.object
+        ).values_list("patient_id", flat=True)
         return list(
             Patient.objects.filter(family__community=self.object.community)
             .exclude(pk__in=already_on_jornada)
@@ -818,7 +875,9 @@ class JornadaDetail(DetailView):
                 metric = visit.metric
             except Metric.DoesNotExist:
                 metric = None
-            visit.status_info = get_nutritional_status(metric) if metric is not None else None
+            visit.status_info = (
+                get_nutritional_status(metric) if metric is not None else None
+            )
         context["visits"] = visits
         query = (self.request.GET.get("q") or "").strip()
         context["query"] = query
@@ -843,7 +902,9 @@ class JornadaDetail(DetailView):
         )
         community = patient.community
         if community is None or community.id != self.object.community_id:
-            messages.error(request, "El niño debe pertenecer a la comunidad de esta jornada.")
+            messages.error(
+                request, "El niño debe pertenecer a la comunidad de esta jornada."
+            )
             return redirect(self.object.get_absolute_url())
 
         _visit, created = Visit.objects.get_or_create(
@@ -877,9 +938,9 @@ class CommunityMassVisit(View):
         )
         saved_by_patient = {}
         if multiple_visit is not None:
-            for visit in Visit.objects.filter(multiple_visit=multiple_visit).select_related(
-                "metric"
-            ):
+            for visit in Visit.objects.filter(
+                multiple_visit=multiple_visit
+            ).select_related("metric"):
                 try:
                     metric = visit.metric
                 except Metric.DoesNotExist:
@@ -892,7 +953,9 @@ class CommunityMassVisit(View):
             age_info = calculate_age_at_date(p, today)
             visits_with_metrics = []
             for visit in (
-                Visit.objects.filter(patient=p).order_by("date").select_related("metric")
+                Visit.objects.filter(patient=p)
+                .order_by("date")
+                .select_related("metric")
             ):
                 try:
                     metric = visit.metric
@@ -916,17 +979,21 @@ class CommunityMassVisit(View):
                 else:
                     prev_visit, prev_metric = None, None
 
-            data.append({
-                "patient": p,
-                "age_months": age_info.get("months"),
-                "age_str": format_age_string(age_info),
-                "prev_visit": prev_visit,
-                "prev_metric": prev_metric,
-                "saved": saved_metric is not None,
-                "status_info": status_info,
-                "saved_metric": saved_metric,
-                "saved_visit": saved_visit,
-            })
+            data.append(
+                {
+                    "patient": p,
+                    "age_months": age_info.get("months"),
+                    "age_str": format_age_years_months(age_info),
+                    "age_full": format_age_full(age_info),
+                    "age_days": format_age_days(age_info),
+                    "prev_visit": prev_visit,
+                    "prev_metric": prev_metric,
+                    "saved": saved_metric is not None,
+                    "status_info": status_info,
+                    "saved_metric": saved_metric,
+                    "saved_visit": saved_visit,
+                }
+            )
         return data
 
     def _jornada_datetime(self, jornada_date):
@@ -947,7 +1014,9 @@ class CommunityMassVisit(View):
         jornada_datetime = self._jornada_datetime(header_cleaned["date"])
 
         if jornada_id:
-            existing = MultipleVisit.objects.filter(pk=jornada_id, community=community).first()
+            existing = MultipleVisit.objects.filter(
+                pk=jornada_id, community=community
+            ).first()
             if existing is not None:
                 existing.date = jornada_datetime
                 existing.responsible_name = responsible_name
@@ -993,10 +1062,15 @@ class CommunityMassVisit(View):
         defaults = {
             "weight": form.cleaned_data["weight"],
             "height": form.cleaned_data["height"],
-            "standing_or_upright": self._standing_value(form.cleaned_data.get("standing_or_upright")),
-            "muac": form.cleaned_data.get("muac"),
+            "standing_or_upright": self._standing_value(
+                form.cleaned_data.get("standing_or_upright")
+            ),
             "edema": form.cleaned_data.get("edema"),
         }
+        # shortcut: MUAC is hidden on this grid, so a save that omits it must not
+        # clear a value already stored. Put the column back when capture should include it.
+        if form.add_prefix("muac") in form.data:
+            defaults["muac"] = form.cleaned_data.get("muac")
         try:
             metric = visit.metric
         except Metric.DoesNotExist:
@@ -1018,23 +1092,25 @@ class CommunityMassVisit(View):
         visit = item.get("saved_visit")
         if metric is None or visit is None:
             return row
-        row.update({
-            "weight": metric.weight,
-            "height": metric.height,
-            "standing_or_upright": (
-                "True"
-                if metric.standing_or_upright is True
-                else "False"
-                if metric.standing_or_upright is False
-                else ""
-            ),
-            "muac": metric.muac,
-            "edema": metric.edema,
-            "notes": visit.notes or "",
-        })
+        row.update(
+            {
+                "weight": metric.weight,
+                "height": metric.height,
+                "standing_or_upright": (
+                    "True"
+                    if metric.standing_or_upright is True
+                    else "False" if metric.standing_or_upright is False else ""
+                ),
+                "muac": metric.muac,
+                "edema": metric.edema,
+                "notes": visit.notes or "",
+            }
+        )
         return row
 
-    def _render(self, request, community, header_form, formset, patients_data, jornada=None):
+    def _render(
+        self, request, community, header_form, formset, patients_data, jornada=None
+    ):
         rows = list(zip(formset.forms, patients_data))
         return render(
             request,
@@ -1058,7 +1134,9 @@ class CommunityMassVisit(View):
         jornada_id = (request.GET.get("jornada") or "").strip()
         jornada = None
         if jornada_id:
-            jornada = MultipleVisit.objects.filter(pk=jornada_id, community=community).first()
+            jornada = MultipleVisit.objects.filter(
+                pk=jornada_id, community=community
+            ).first()
         patients_data = self.get_patients_data(community, multiple_visit=jornada)
 
         header_initial = {
@@ -1072,7 +1150,8 @@ class CommunityMassVisit(View):
         if jornada is not None:
             header_initial = {
                 "date": timezone_local_date(jornada.date),
-                "responsible_name": jornada.responsible_name or header_initial["responsible_name"],
+                "responsible_name": jornada.responsible_name
+                or header_initial["responsible_name"],
                 "notes": jornada.notes or "",
             }
 
@@ -1080,28 +1159,122 @@ class CommunityMassVisit(View):
         MassFormSet = formset_factory(MassMeasurementRowForm, extra=0)
         initial_rows = [self._row_initial_from_saved(item) for item in patients_data]
         formset = MassFormSet(initial=initial_rows, prefix="rows")
-        return self._render(request, community, header_form, formset, patients_data, jornada)
+        return self._render(
+            request, community, header_form, formset, patients_data, jornada
+        )
+
+    @staticmethod
+    def _form_error_messages(form):
+        found = []
+        for errs in form.errors.values():
+            found.extend(str(err) for err in errs)
+        return found
+
+    @staticmethod
+    def _find_row_form(formset, patient_id):
+        for form in formset.forms:
+            raw = form.data.get(form.add_prefix("patient_id"))
+            if str(raw or "").strip() == patient_id:
+                return form
+        return None
+
+    def _badges_for_measurement(self, patient, visit, metric):
+        """Nutritional badges for one just-saved row, including a weight-loss alert."""
+        prev_metric = None
+        earlier_visits = (
+            Visit.objects.filter(patient=patient)
+            .order_by("date")
+            .select_related("metric")
+        )
+        for earlier in earlier_visits:
+            if earlier.pk == visit.pk:
+                break
+            try:
+                earlier_metric = earlier.metric
+            except Metric.DoesNotExist:
+                continue
+            if earlier_metric is not None:
+                prev_metric = earlier_metric
+        return get_nutritional_status(metric, prev_metric)["badges"]
+
+    def _ajax_save_row(
+        self, community, header_form, formset, raw_jornada_id, save_row_id, entered_by
+    ):
+        """Save one child and return JSON.
+
+        Other rows are not validated: a half-typed neighbor must not block this save.
+        """
+        target = self._find_row_form(formset, save_row_id)
+        header_errors = (
+            [] if header_form.is_valid() else self._form_error_messages(header_form)
+        )
+        row_errors = []
+        message = ""
+        if target is None:
+            message = "No se encontró la fila de ese niño."
+        elif not target.is_valid():
+            row_errors = self._form_error_messages(target)
+        elif not target.has_data():
+            message = "Para guardar un niño debe ingresar peso y talla en su fila."
+
+        if header_errors or row_errors or message:
+            return JsonResponse(
+                {
+                    "ok": False,
+                    "header_errors": header_errors,
+                    "row_errors": row_errors,
+                    "message": message,
+                },
+                status=400,
+            )
+
+        with transaction.atomic():
+            jornada = self._resolve_jornada(
+                community, header_form.cleaned_data, raw_jornada_id
+            )
+            visit, metric = self._save_measurement_row(target, jornada, entered_by)
+
+        return JsonResponse(
+            {
+                "ok": True,
+                "jornada_id": jornada.id,
+                "jornada_url": jornada.get_absolute_url(),
+                "patient_id": target.cleaned_data["patient_id"],
+                "badges": self._badges_for_measurement(visit.patient, visit, metric),
+            }
+        )
 
     def post(self, request, pk):
         """Save mass measurement entries or individual patient rows for ``community``.
 
-        When ``save_row`` is provided in ``request.POST``, saves only that single patient row and re-renders; otherwise saves all completed rows and redirects to the jornada detail view.
+        An XMLHttpRequest with ``save_row`` saves that child and returns JSON.
+        A normal ``save_row`` post re-renders the page. A post without ``save_row``
+        saves every completed row and redirects to the jornada detail view.
         """
         community = get_object_or_404(Community, pk=pk)
         raw_jornada_id = (request.POST.get("jornada_id") or "").strip()
-        jornada = None
-        if raw_jornada_id:
-            jornada = MultipleVisit.objects.filter(pk=raw_jornada_id, community=community).first()
-
-        patients_data = self.get_patients_data(community, multiple_visit=jornada)
         header_form = MassMeasurementHeaderForm(request.POST)
         MassFormSet = formset_factory(MassMeasurementRowForm, extra=0)
         formset = MassFormSet(request.POST, prefix="rows")
         save_row_id = (request.POST.get("save_row") or "").strip()
         entered_by = request.user if request.user.is_authenticated else None
 
+        if save_row_id and request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return self._ajax_save_row(
+                community, header_form, formset, raw_jornada_id, save_row_id, entered_by
+            )
+
+        jornada = None
+        if raw_jornada_id:
+            jornada = MultipleVisit.objects.filter(
+                pk=raw_jornada_id, community=community
+            ).first()
+        patients_data = self.get_patients_data(community, multiple_visit=jornada)
+
         if not (header_form.is_valid() and formset.is_valid()):
-            return self._render(request, community, header_form, formset, patients_data, jornada)
+            return self._render(
+                request, community, header_form, formset, patients_data, jornada
+            )
 
         if save_row_id:
             target = None
@@ -1114,20 +1287,28 @@ class CommunityMassVisit(View):
                     request,
                     "Para guardar un niño debe ingresar peso y talla en su fila.",
                 )
-                return self._render(request, community, header_form, formset, patients_data, jornada)
+                return self._render(
+                    request, community, header_form, formset, patients_data, jornada
+                )
 
             with transaction.atomic():
-                jornada = self._resolve_jornada(community, header_form.cleaned_data, raw_jornada_id)
+                jornada = self._resolve_jornada(
+                    community, header_form.cleaned_data, raw_jornada_id
+                )
                 self._save_measurement_row(target, jornada, entered_by)
 
             # Keep other rows' typed values from this POST; refresh saved badges from DB.
             patients_data = self.get_patients_data(community, multiple_visit=jornada)
             messages.success(request, "Medición guardada.")
-            return self._render(request, community, header_form, formset, patients_data, jornada)
+            return self._render(
+                request, community, header_form, formset, patients_data, jornada
+            )
 
         created_count = 0
         with transaction.atomic():
-            jornada = self._resolve_jornada(community, header_form.cleaned_data, raw_jornada_id)
+            jornada = self._resolve_jornada(
+                community, header_form.cleaned_data, raw_jornada_id
+            )
             for form in formset.forms:
                 if form.has_data():
                     self._save_measurement_row(form, jornada, entered_by)

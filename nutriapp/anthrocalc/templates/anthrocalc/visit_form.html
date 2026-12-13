@@ -1,7 +1,9 @@
 {% extends 'anthrocalc/base.html' %}
-{% block content %}
 {% load crispy_forms_tags %}
 {% load i18n %}
+{% block title %}{% if visit %}{{ visit.patient.name }} - {{ visit.date|date:"Y-m-d" }}{% elif patient %}{{ patient.name }}{% else %}{% translate "Nueva visita" %}{% endif %} | {% translate "Nutriaccion" %}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">{% if visit %}{{ visit.patient.name }} - {{ visit.date|date:"Y-m-d" }}{% elif patient %}{{ patient.name }}{% else %}{% translate "Nueva visita" %}{% endif %}</h1>
 <form method="post">
     {% csrf_token %}
     {{ form|crispy }}

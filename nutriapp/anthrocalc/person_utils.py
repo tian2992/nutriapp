@@ -65,6 +65,34 @@ def format_age_string(age_info):
     }
 
 
+def format_age_years_months(age_info):
+    """Years and leftover months, without days. Under a year, months only."""
+    parts = _age_parts(age_info)
+    if parts is None:
+        return ""
+    years, months, _days = parts
+    segments = []
+    if years:
+        segments.append((years, ngettext("a", "as", years)))
+    if months or not segments:
+        segments.append((months, ngettext("m", "meses", months)))
+    return " ".join(
+        _("%(count)s %(unit)s") % {"count": count, "unit": unit}
+        for count, unit in segments
+    )
+
+
+def format_age_days(age_info):
+    """Total age in days, for a short tooltip next to the birth date."""
+    if not age_info or age_info.get("dob_days") is None:
+        return ""
+    days = int(age_info["dob_days"])
+    return _("%(count)s %(unit)s") % {
+        "count": days,
+        "unit": ngettext("d", "días", days),
+    }
+
+
 def format_age_full(age_info):
     """Return a full, translatable age string (years, months, days).
 

@@ -1,9 +1,23 @@
 # To-do del proyecto
 
+
+## 2026-12-12 
+
+- [x] mejoras vista jornada AJAX (no need to reload, reload warning)
+- [x] año mes al menos en vista jornada
+- [ ] ingreso jornada poder ordenar por columna (al menos nombre, fecha de nacimiento)
+- [ ] poder ocultar titulos del reporte de medicion # reconsiderar, era originalmene por MUAC, pero quiza no es tan prioridad
+- [x] vista metrica ordenar por fecha descendente y link a ninio
+- [ ] poder unir jornadas
+- [ ] bug: [2026-12-12 17:11:29] [WARNING] [anthrocalc.person_utils:194] Error calculating WAZ: "t" value 3000-4000 outside of range. Range is birth to 10 years.
+[2026-12-12 17:11:29] [INFO] [anthrocalc.person_utils:127] WHZ skipped: height 137.5 cm outside WHO tables (45–120 cm)
+- [x] mejoras a vista editar o crear: agregar el campo observaciones, cambiar titulo de visita al nombre de nino - fecha
+
+
 ## 2026-11-02
 
-- [ ] Anio y meses cuando es mas de 12 meses.
-- [ ] Ordenar por edad en lista jornada
+- [x] Anio y meses cuando es mas de 12 meses.
+- [x] Ordenar por edad en lista jornada. Nueva mejora, en jornada input
 - [ ] Corregir lo del WAZ HAZ BMI para edades
 
 

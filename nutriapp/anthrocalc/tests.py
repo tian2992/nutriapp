@@ -7,7 +7,12 @@ from django.utils import timezone
 from django.utils.translation import override
 
 from .analytics import build_longform_dataframe
-from .forms import EnvironmentMetricForm, MassMeasurementRowForm, MetricForm, PatientForm
+from .forms import (
+    EnvironmentMetricForm,
+    MassMeasurementRowForm,
+    MetricForm,
+    PatientForm,
+)
 from .models import (
     METRIC_CLINICAL_FLAGS,
     Community,
@@ -22,8 +27,10 @@ from .models import (
 )
 from .person_utils import (
     calculate_age_at_date,
+    format_age_days,
     format_age_full,
     format_age_string,
+    format_age_years_months,
     get_nutritional_status,
 )
 
@@ -63,6 +70,25 @@ class AgeFormattingTests(TestCase):
         self.assertEqual(format_age_full(None), "")
         self.assertEqual(format_age_string({"months": None}), "")
 
+    def test_years_and_months_keeps_leftover_months(self):
+        with override("es"):
+            self.assertEqual(
+                format_age_years_months({"months": 27, "days": 5}), "2 as 3 meses"
+            )
+            self.assertEqual(
+                format_age_years_months({"months": 12, "days": 10}), "1 a"
+            )
+            self.assertEqual(
+                format_age_years_months({"months": 3, "days": 2}), "3 meses"
+            )
+
+    def test_age_days_uses_total_days(self):
+        with override("es"):
+            self.assertEqual(format_age_days({"dob_days": 400}), "400 días")
+            self.assertEqual(format_age_days({"dob_days": 1}), "1 d")
+        self.assertEqual(format_age_days({}), "")
+        self.assertEqual(format_age_days(None), "")
+
     def test_english_translations(self):
         with override("en"):
             self.assertEqual(format_age_string({"months": 5, "days": 10}), "5 months")
@@ -70,11 +96,17 @@ class AgeFormattingTests(TestCase):
             self.assertEqual(
                 format_age_full({"months": 27, "days": 5}), "2 years 3 months 5 days"
             )
+            self.assertEqual(
+                format_age_years_months({"months": 27, "days": 5}), "2 years 3 months"
+            )
+            self.assertEqual(format_age_days({"dob_days": 400}), "400 days")
 
 
 class BaseAuthenticatedTestCase(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(username="testpromotor", password="password123")
+        self.user = User.objects.create_user(
+            username="testpromotor", password="password123"
+        )
         self.client = Client()
         self.client.login(username="testpromotor", password="password123")
 
@@ -114,8 +146,12 @@ class ListTemplateTests(BaseAuthenticatedTestCase):
 class FloatFormattingViewsTests(BaseAuthenticatedTestCase):
     def setUp(self):
         super().setUp()
-        self.community = Community.objects.create(name="San Gabriel", municipality="Rabinal")
-        self.family = Family.objects.create(responsible_name="Familia Cortez", community=self.community)
+        self.community = Community.objects.create(
+            name="San Gabriel", municipality="Rabinal"
+        )
+        self.family = Family.objects.create(
+            responsible_name="Familia Cortez", community=self.community
+        )
         self.patient = Patient.objects.create(
             code="SG01",
             name="Elena Cortez",
@@ -136,6 +172,13 @@ class FloatFormattingViewsTests(BaseAuthenticatedTestCase):
         response = self.client.get(reverse("metrics:list"))
         self.assertContainsFloats(response, "12.35", "85.68")
 
+    def test_metric_list_links_patient(self):
+        response = self.client.get(reverse("metrics:list"))
+        self.assertContains(
+            response,
+            reverse("patients:detail", args=[self.patient.id]),
+        )
+
     def test_metric_detail_floatformat(self):
         response = self.client.get(reverse("metrics:detail", args=[self.metric.id]))
         self.assertContainsFloats(response, "12.35", "85.68", "14.50")
@@ -149,15 +192,21 @@ class FloatFormattingViewsTests(BaseAuthenticatedTestCase):
         self.assertContainsFloats(response, "12.35", "85.68")
 
     def test_community_roster_floatformat(self):
-        response = self.client.get(reverse("communities:detail", args=[self.community.id]))
+        response = self.client.get(
+            reverse("communities:detail", args=[self.community.id])
+        )
         self.assertContainsFloats(response, "12.35", "85.68")
 
 
 class PatientListMeasurementAndFamilyTests(BaseAuthenticatedTestCase):
     def setUp(self):
         super().setUp()
-        self.community = Community.objects.create(name="Nimacabaj", municipality="Rabinal")
-        self.family = Family.objects.create(responsible_name="Familia López", community=self.community)
+        self.community = Community.objects.create(
+            name="Nimacabaj", municipality="Rabinal"
+        )
+        self.family = Family.objects.create(
+            responsible_name="Familia López", community=self.community
+        )
         self.patient = Patient.objects.create(
             code="NIM01",
             name="Ana López",
@@ -167,7 +216,9 @@ class PatientListMeasurementAndFamilyTests(BaseAuthenticatedTestCase):
         )
         for weight, height in ((8.5, 70.0), (9.0, 72.0), (9.5, 74.0)):
             visit = Visit.objects.create(patient=self.patient)
-            Metric.objects.create(visit=visit, weight=weight, height=height, standing_or_upright=True)
+            Metric.objects.create(
+                visit=visit, weight=weight, height=height, standing_or_upright=True
+            )
 
     def test_patient_detail_shows_nutritional_status_badges(self):
         response = self.client.get(reverse("patients:detail", args=[self.patient.id]))
@@ -197,8 +248,11 @@ class PatientListMeasurementAndFamilyTests(BaseAuthenticatedTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "anthrocalc/family_detail.html")
         self.assertContains(response, "Ana López")
-        self.assertContains(response, reverse("patients:detail", args=[self.patient.id]))
+        self.assertContains(
+            response, reverse("patients:detail", args=[self.patient.id])
+        )
         self.assertContains(response, ">3</td>", html=False)
+
 
 class LandingPageTests(TestCase):
     def setUp(self):
@@ -229,7 +283,11 @@ class MetricCreationTests(BaseAuthenticatedTestCase):
         super().setUp()
         self.family = Family.objects.create(responsible_name="Test Family")
         self.patient = Patient.objects.create(
-            code="P001", name="Test Patient", gender="M", dob=datetime.date(2020, 1, 1), family=self.family
+            code="P001",
+            name="Test Patient",
+            gender="M",
+            dob=datetime.date(2020, 1, 1),
+            family=self.family,
         )
 
     def test_create_metric_with_existing_visit(self):
@@ -266,13 +324,93 @@ class MetricCreationTests(BaseAuthenticatedTestCase):
         metric = Metric.objects.get(visit=visit)
         self.assertEqual(metric.weight, 11.0)
 
+    def test_metric_form_standing_is_de_pie_or_acostado(self):
+        visit = Visit.objects.create(patient=self.patient)
+        page = self.client.get(reverse("metrics:new") + f"?visit={visit.id}")
+        self.assertContains(page, "Cómo fue medido")
+        self.assertContains(page, "De pie")
+        self.assertContains(page, "Acostado")
+        form = MetricForm(
+            data={
+                "visit": visit.pk,
+                "weight": "10",
+                "height": "80",
+                "standing_or_upright": "False",
+            }
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertIs(form.cleaned_data["standing_or_upright"], False)
+        self.assertEqual(form.fields["standing_or_upright"].label, "Cómo fue medido")
+
+        metric = form.save()
+        edit = MetricForm(instance=metric)
+        self.assertEqual(edit.initial["standing_or_upright"], "False")
+        self.assertEqual(
+            edit.fields["standing_or_upright"].choices,
+            [("", "-- Posición --"), ("False", "Acostado"), ("True", "De pie")],
+        )
+
+    def test_metric_edit_shows_child_and_date_and_saves_observaciones(self):
+        visit = Visit.objects.create(
+            patient=self.patient,
+            date=datetime.datetime(2026, 8, 17, 18, 0, tzinfo=datetime.timezone.utc),
+            notes="nota previa",
+        )
+        metric = Metric.objects.create(visit=visit, weight=10.0, height=80.0)
+        create_page = self.client.get(reverse("metrics:new") + f"?visit={visit.id}")
+        self.assertContains(
+            create_page, '<h1 class="h3 mb-3">Test Patient - 2026-08-17</h1>'
+        )
+        edit_url = reverse("metrics:edit", args=[metric.id])
+        page = self.client.get(edit_url)
+        self.assertContains(page, '<h1 class="h3 mb-3">Test Patient - 2026-08-17</h1>')
+        self.assertContains(page, "nota previa")
+
+        response = self.client.post(
+            edit_url,
+            {
+                "visit": visit.id,
+                "weight": 10.5,
+                "height": 80.0,
+                "standing_or_upright": True,
+                "observaciones": "tos leve",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        visit.refresh_from_db()
+        metric.refresh_from_db()
+        self.assertEqual(visit.notes, "tos leve")
+        self.assertEqual(metric.weight, 10.5)
+
+    def test_create_metric_with_implicit_visit_saves_observaciones(self):
+        response = self.client.post(
+            reverse("metrics:new"),
+            {
+                "patient": self.patient.id,
+                "weight": 11.0,
+                "height": 80.0,
+                "standing_or_upright": True,
+                "observaciones": "sin apetito",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        visit = Visit.objects.get(patient=self.patient)
+        self.assertEqual(visit.notes, "sin apetito")
+
     def test_create_metric_fails_without_visit_or_patient(self):
         url = reverse("metrics:new")
-        data = {"weight": 12.0, "height": 85.0, "standing_or_upright": True, "muac": 14.0}
+        data = {
+            "weight": 12.0,
+            "height": 85.0,
+            "standing_or_upright": True,
+            "muac": 14.0,
+        }
         response = self.client.post(url, data)
         self.assertEqual(response.status_code, 200)
         self.assertFormError(
-            response.context["form"], None, "Debe seleccionar una visita existente o un paciente para crear una nueva visita."
+            response.context["form"],
+            None,
+            "Debe seleccionar una visita existente o un paciente para crear una nueva visita.",
         )
 
     def test_create_metric_requires_authentication(self):
@@ -287,10 +425,16 @@ class MetricCreationTests(BaseAuthenticatedTestCase):
         self.family.community = community_a
         self.family.save()
 
-        mv_a = MultipleVisit.objects.create(community=community_a, date=timezone.now(), responsible_name="A")
-        mv_b = MultipleVisit.objects.create(community=community_b, date=timezone.now(), responsible_name="B")
+        mv_a = MultipleVisit.objects.create(
+            community=community_a, date=timezone.now(), responsible_name="A"
+        )
+        mv_b = MultipleVisit.objects.create(
+            community=community_b, date=timezone.now(), responsible_name="B"
+        )
 
-        response = self.client.get(reverse("metrics:new") + f"?patient={self.patient.id}")
+        response = self.client.get(
+            reverse("metrics:new") + f"?patient={self.patient.id}"
+        )
         self.assertEqual(response.status_code, 200)
         jornada_qs = response.context["form"].fields["multiple_visit"].queryset
         self.assertIn(mv_a, jornada_qs)
@@ -334,19 +478,42 @@ class VisitJornadaFilterTests(BaseAuthenticatedTestCase):
         super().setUp()
         self.community_a = Community.objects.create(name="Vis Com A")
         self.community_b = Community.objects.create(name="Vis Com B")
-        self.family = Family.objects.create(responsible_name="Fam A", community=self.community_a)
-        self.patient = Patient.objects.create(
-            code="VJ001", name="Niño A", gender="M", dob=datetime.date(2021, 1, 1), family=self.family
+        self.family = Family.objects.create(
+            responsible_name="Fam A", community=self.community_a
         )
-        self.mv_a = MultipleVisit.objects.create(community=self.community_a, date=timezone.now())
-        self.mv_b = MultipleVisit.objects.create(community=self.community_b, date=timezone.now())
+        self.patient = Patient.objects.create(
+            code="VJ001",
+            name="Niño A",
+            gender="M",
+            dob=datetime.date(2021, 1, 1),
+            family=self.family,
+        )
+        self.mv_a = MultipleVisit.objects.create(
+            community=self.community_a, date=timezone.now()
+        )
+        self.mv_b = MultipleVisit.objects.create(
+            community=self.community_b, date=timezone.now()
+        )
 
     def test_visit_form_jornada_filtered_to_patient_community(self):
-        response = self.client.get(reverse("visits:new") + f"?patient={self.patient.id}")
+        response = self.client.get(
+            reverse("visits:new") + f"?patient={self.patient.id}"
+        )
         self.assertEqual(response.status_code, 200)
         jornada_qs = response.context["form"].fields["multiple_visit"].queryset
         self.assertIn(self.mv_a, jornada_qs)
         self.assertNotIn(self.mv_b, jornada_qs)
+        self.assertContains(response, '<h1 class="h3 mb-3">Niño A</h1>')
+        self.assertContains(response, "Observaciones")
+
+    def test_visit_edit_title_is_child_name_and_date(self):
+        visit = Visit.objects.create(
+            patient=self.patient,
+            date=datetime.datetime(2026, 8, 17, 18, 0, tzinfo=datetime.timezone.utc),
+        )
+        response = self.client.get(reverse("visits:edit", args=[visit.id]))
+        self.assertContains(response, '<h1 class="h3 mb-3">Niño A - 2026-08-17</h1>')
+        self.assertContains(response, "Observaciones")
 
     def test_visit_detail_assigns_jornada_from_same_community(self):
         visit = Visit.objects.create(patient=self.patient, date=timezone.now())
@@ -372,11 +539,20 @@ class VisitJornadaFilterTests(BaseAuthenticatedTestCase):
 class CommunityModelAndRelationshipTests(TestCase):
     def setUp(self):
         self.community = Community.objects.create(
-            name="Chicruz", municipality="Rabinal", department="Baja Verapaz", contact_person="María López"
+            name="Chicruz",
+            municipality="Rabinal",
+            department="Baja Verapaz",
+            contact_person="María López",
         )
-        self.family = Family.objects.create(responsible_name="Familia Pérez", community=self.community)
+        self.family = Family.objects.create(
+            responsible_name="Familia Pérez", community=self.community
+        )
         self.patient = Patient.objects.create(
-            code="CHI001", name="Juanito Pérez", gender="M", dob=datetime.date(2022, 5, 10), family=self.family
+            code="CHI001",
+            name="Juanito Pérez",
+            gender="M",
+            dob=datetime.date(2022, 5, 10),
+            family=self.family,
         )
 
     def test_community_string_representation(self):
@@ -387,7 +563,11 @@ class CommunityModelAndRelationshipTests(TestCase):
 
     def test_patient_without_family_has_none_community(self):
         lonely_patient = Patient.objects.create(
-            code="CHI002", name="Niño Solitario", gender="F", dob=datetime.date(2023, 1, 1), family=None
+            code="CHI002",
+            name="Niño Solitario",
+            gender="F",
+            dob=datetime.date(2023, 1, 1),
+            family=None,
         )
         self.assertIsNone(lonely_patient.community)
 
@@ -406,11 +586,20 @@ class CommunityViewsTests(BaseAuthenticatedTestCase):
     def setUp(self):
         super().setUp()
         self.community = Community.objects.create(
-            name="Pachoj", municipality="Rabinal", department="Baja Verapaz", contact_person="Pedro Gómez"
+            name="Pachoj",
+            municipality="Rabinal",
+            department="Baja Verapaz",
+            contact_person="Pedro Gómez",
         )
-        self.family = Family.objects.create(responsible_name="Familia Gómez", community=self.community)
+        self.family = Family.objects.create(
+            responsible_name="Familia Gómez", community=self.community
+        )
         self.patient = Patient.objects.create(
-            code="PAC001", name="Anita Gómez", gender="F", dob=datetime.date(2023, 3, 15), family=self.family
+            code="PAC001",
+            name="Anita Gómez",
+            gender="F",
+            dob=datetime.date(2023, 3, 15),
+            family=self.family,
         )
 
     def test_community_list_view(self):
@@ -421,14 +610,22 @@ class CommunityViewsTests(BaseAuthenticatedTestCase):
 
     def test_community_detail_roster_view(self):
         visit = Visit.objects.create(patient=self.patient, date=timezone.now())
-        Metric.objects.create(visit=visit, weight=12.5, height=88.0, standing_or_upright=True)
+        Metric.objects.create(
+            visit=visit, weight=12.5, height=88.0, standing_or_upright=True
+        )
 
-        response = self.client.get(reverse("communities:detail", args=[self.community.id]))
+        response = self.client.get(
+            reverse("communities:detail", args=[self.community.id])
+        )
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "anthrocalc/community_roster.html")
         self.assertContains(response, "Anita Gómez")
         self.assertContains(response, "PAC001")
         self.assertContainsFloats(response, "12.5", "88.0")
+        age = calculate_age_at_date(self.patient, timezone.now().date())
+        self.assertContains(response, format_age_years_months(age))
+        self.assertContains(response, f'title="{format_age_full(age)}"')
+        self.assertContains(response, f'title="{format_age_days(age)}"')
 
     def test_community_roster_sort_by_name_or_dob(self):
         Patient.objects.create(
@@ -457,9 +654,13 @@ class CommunityViewsTests(BaseAuthenticatedTestCase):
 
     def test_community_detail_csv_export(self):
         visit = Visit.objects.create(patient=self.patient, date=timezone.now())
-        Metric.objects.create(visit=visit, weight=12.5, height=88.0, standing_or_upright=True)
+        Metric.objects.create(
+            visit=visit, weight=12.5, height=88.0, standing_or_upright=True
+        )
 
-        response = self.client.get(reverse("communities:detail", args=[self.community.id]) + "?export=csv")
+        response = self.client.get(
+            reverse("communities:detail", args=[self.community.id]) + "?export=csv"
+        )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "text/csv")
         self.assertContains(response, "PAC001")
@@ -495,7 +696,9 @@ class CommunityViewsTests(BaseAuthenticatedTestCase):
         self.assertEqual(self.community.contact_person, "Pedro Gómez Modificado")
 
     def test_community_delete_view(self):
-        response = self.client.post(reverse("communities:delete", args=[self.community.id]))
+        response = self.client.post(
+            reverse("communities:delete", args=[self.community.id])
+        )
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Community.objects.filter(id=self.community.id).exists())
 
@@ -506,10 +709,16 @@ class CommunityViewsTests(BaseAuthenticatedTestCase):
             responsible_name="Ana Promotora",
             notes="Jornada de prueba",
         )
-        visit = Visit.objects.create(patient=self.patient, date=timezone.now(), multiple_visit=mv)
-        Metric.objects.create(visit=visit, weight=11.2, height=82.0, standing_or_upright=True)
+        visit = Visit.objects.create(
+            patient=self.patient, date=timezone.now(), multiple_visit=mv
+        )
+        Metric.objects.create(
+            visit=visit, weight=11.2, height=82.0, standing_or_upright=True
+        )
 
-        roster = self.client.get(reverse("communities:detail", args=[self.community.id]))
+        roster = self.client.get(
+            reverse("communities:detail", args=[self.community.id])
+        )
         self.assertEqual(roster.status_code, 200)
         jornada_url = reverse("communities:jornada", args=[self.community.id, mv.id])
         self.assertContains(roster, jornada_url)
@@ -591,25 +800,41 @@ class CommunityFilteringTests(BaseAuthenticatedTestCase):
         super().setUp()
         self.com1 = Community.objects.create(name="Comunidad Uno")
         self.com2 = Community.objects.create(name="Comunidad Dos")
-        self.fam1 = Family.objects.create(responsible_name="Fam Uno", community=self.com1)
-        self.fam2 = Family.objects.create(responsible_name="Fam Dos", community=self.com2)
+        self.fam1 = Family.objects.create(
+            responsible_name="Fam Uno", community=self.com1
+        )
+        self.fam2 = Family.objects.create(
+            responsible_name="Fam Dos", community=self.com2
+        )
         self.p1 = Patient.objects.create(
-            code="C1P1", name="Niño Uno", gender="M", dob=datetime.date(2021, 1, 1), family=self.fam1
+            code="C1P1",
+            name="Niño Uno",
+            gender="M",
+            dob=datetime.date(2021, 1, 1),
+            family=self.fam1,
         )
         self.p2 = Patient.objects.create(
-            code="C2P1", name="Niño Dos", gender="F", dob=datetime.date(2021, 2, 1), family=self.fam2
+            code="C2P1",
+            name="Niño Dos",
+            gender="F",
+            dob=datetime.date(2021, 2, 1),
+            family=self.fam2,
         )
         self.v1 = Visit.objects.create(patient=self.p1)
         self.v2 = Visit.objects.create(patient=self.p2)
 
     def test_filter_patients_by_community(self):
-        response = self.client.get(reverse("patients:list") + f"?community={self.com1.id}")
+        response = self.client.get(
+            reverse("patients:list") + f"?community={self.com1.id}"
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Niño Uno")
         self.assertNotContains(response, "Niño Dos")
 
     def test_filter_visits_by_community(self):
-        response = self.client.get(reverse("visits:list") + f"?community={self.com2.id}")
+        response = self.client.get(
+            reverse("visits:list") + f"?community={self.com2.id}"
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Niño Dos")
         self.assertNotContains(response, "Niño Uno")
@@ -663,7 +888,6 @@ class PatientFormCommunityTests(TestCase):
         patient = form.save()
         # Rabinal (default) + Plan de Sánchez → QARABPLA001
         self.assertEqual(patient.code, "QARABPLA001")
-
 
 
 class PatientCreationDuplicateWarningTests(BaseAuthenticatedTestCase):
@@ -728,7 +952,9 @@ class PatientCreationDuplicateWarningTests(BaseAuthenticatedTestCase):
         self.assertRedirects(response, reverse("patients:detail", args=[patient.id]))
         self.assertEqual(patient.family.responsible_name, "Familia Nueva")
         self.assertEqual(patient.enrolled_on, datetime.date(2024, 1, 15))
-        self.assertEqual(Family.objects.filter(responsible_name="Familia Nueva").count(), 1)
+        self.assertEqual(
+            Family.objects.filter(responsible_name="Familia Nueva").count(), 1
+        )
 
     def test_post_existing_patient_name_still_creates(self):
         response = self.client.post(
@@ -741,7 +967,11 @@ class PatientCreationDuplicateWarningTests(BaseAuthenticatedTestCase):
                 "new_family_name": "Otra Familia Distinta",
             },
         )
-        created = Patient.objects.filter(name="Diego Repetido").exclude(pk=self.existing.pk).get()
+        created = (
+            Patient.objects.filter(name="Diego Repetido")
+            .exclude(pk=self.existing.pk)
+            .get()
+        )
         self.assertRedirects(response, reverse("patients:detail", args=[created.id]))
         self.assertEqual(Patient.objects.filter(name="Diego Repetido").count(), 2)
 
@@ -759,14 +989,18 @@ class PatientCreationDuplicateWarningTests(BaseAuthenticatedTestCase):
         self.assertTemplateUsed(response, "anthrocalc/patient_form.html")
         self.assertContains(response, "confirm_new_family")
         self.assertContains(response, "Aldea Existente")
-        self.assertEqual(Family.objects.filter(responsible_name="Familia Existente").count(), 1)
+        self.assertEqual(
+            Family.objects.filter(responsible_name="Familia Existente").count(), 1
+        )
         self.assertFalse(Patient.objects.filter(name="Niño Distinto").exists())
 
         payload["confirm_new_family"] = "1"
         response = self.client.post(reverse("patients:new"), payload)
         created = Patient.objects.get(name="Niño Distinto")
         self.assertRedirects(response, reverse("patients:detail", args=[created.id]))
-        self.assertEqual(Family.objects.filter(responsible_name="Familia Existente").count(), 2)
+        self.assertEqual(
+            Family.objects.filter(responsible_name="Familia Existente").count(), 2
+        )
         self.assertNotEqual(created.family_id, self.family.id)
         self.assertEqual(created.family.responsible_name, "Familia Existente")
 
@@ -782,10 +1016,19 @@ class PatientCodeGenerationTests(TestCase):
         self.assertEqual(community_code(""), "XXX")
 
     def test_segment_helpers_prefer_optional_map(self):
-        from .patient_codes import code_prefix_for_community, community_code, municipality_code
+        from .patient_codes import (
+            code_prefix_for_community,
+            community_code,
+            municipality_code,
+        )
 
-        self.assertEqual(community_code("Plan de Sánchez", code_map={"Plan de Sánchez": "PDS"}), "PDS")
-        self.assertEqual(municipality_code("Rabinal", code_map={"Rabinal": "RBN"}), "RBN")
+        self.assertEqual(
+            community_code("Plan de Sánchez", code_map={"Plan de Sánchez": "PDS"}),
+            "PDS",
+        )
+        self.assertEqual(
+            municipality_code("Rabinal", code_map={"Rabinal": "RBN"}), "RBN"
+        )
         community = Community(name="Plan de Sánchez", municipality="Rabinal")
         self.assertEqual(
             code_prefix_for_community(
@@ -802,7 +1045,11 @@ class PatientCodeGenerationTests(TestCase):
         community = Community.objects.create(name="Nimacabaj", municipality="Rabinal")
         family = Family.objects.create(responsible_name="Fam", community=community)
         Patient.objects.create(
-            code="QARABNIM001", name="A", gender="M", dob=datetime.date(2020, 1, 1), family=family
+            code="QARABNIM001",
+            name="A",
+            gender="M",
+            dob=datetime.date(2020, 1, 1),
+            family=family,
         )
         self.assertEqual(generate_patient_code(community), "QARABNIM002")
 
@@ -810,35 +1057,69 @@ class PatientCodeGenerationTests(TestCase):
         community = Community.objects.create(name="Nimacabaj", municipality="Rabinal")
         family = Family.objects.create(responsible_name="Fam", community=community)
         patient = Patient.objects.create(
-            code="", name="Auto", gender="F", dob=datetime.date(2021, 1, 1), family=family
+            code="",
+            name="Auto",
+            gender="F",
+            dob=datetime.date(2021, 1, 1),
+            family=family,
         )
         self.assertEqual(patient.code, "QARABNIM001")
+
 
 class MassMeasurementAndJornadaTests(BaseAuthenticatedTestCase):
     def setUp(self):
         super().setUp()
-        self.community = Community.objects.create(name="Chiticoy", municipality="Rabinal")
-        self.fam1 = Family.objects.create(responsible_name="Familia A", community=self.community)
-        self.fam2 = Family.objects.create(responsible_name="Familia B", community=self.community)
-        self.fam3 = Family.objects.create(responsible_name="Familia C", community=self.community)
+        self.community = Community.objects.create(
+            name="Chiticoy", municipality="Rabinal"
+        )
+        self.fam1 = Family.objects.create(
+            responsible_name="Familia A", community=self.community
+        )
+        self.fam2 = Family.objects.create(
+            responsible_name="Familia B", community=self.community
+        )
+        self.fam3 = Family.objects.create(
+            responsible_name="Familia C", community=self.community
+        )
 
         self.p1 = Patient.objects.create(
-            code="CHI01", name="Niño A", gender="M", dob=datetime.date(2022, 1, 1), family=self.fam1
+            code="CHI01",
+            name="Niño A",
+            gender="M",
+            dob=datetime.date(2022, 1, 1),
+            family=self.fam1,
         )
         self.p2 = Patient.objects.create(
-            code="CHI02", name="Niño B", gender="F", dob=datetime.date(2023, 1, 1), family=self.fam2
+            code="CHI02",
+            name="Niño B",
+            gender="F",
+            dob=datetime.date(2023, 1, 1),
+            family=self.fam2,
         )
         self.p3 = Patient.objects.create(
-            code="CHI03", name="Niño C (Ausente)", gender="M", dob=datetime.date(2024, 1, 1), family=self.fam3
+            code="CHI03",
+            name="Niño C (Ausente)",
+            gender="M",
+            dob=datetime.date(2024, 1, 1),
+            family=self.fam3,
         )
 
     def test_mass_visit_get_renders_formset_for_community_patients(self):
-        response = self.client.get(reverse("communities:mass_visit", args=[self.community.id]))
+        response = self.client.get(
+            reverse("communities:mass_visit", args=[self.community.id])
+        )
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "anthrocalc/community_mass_visit.html")
         self.assertContains(response, "Niño A")
         self.assertContains(response, "Niño B")
         self.assertContains(response, "Niño C (Ausente)")
+        self.assertContains(response, "row-unsaved-label")
+        self.assertContains(response, "beforeunload")
+        self.assertNotContains(response, "MUAC")
+        age = calculate_age_at_date(self.p1, timezone.now().date())
+        self.assertContains(response, format_age_years_months(age))
+        self.assertContains(response, f'title="{format_age_full(age)}"')
+        self.assertContains(response, f'title="{format_age_days(age)}"')
 
     def test_mass_visit_post_batch_saves_measurements_and_skips_empty(self):
         data = {
@@ -876,11 +1157,15 @@ class MassMeasurementAndJornadaTests(BaseAuthenticatedTestCase):
             "rows-2-notes": "",
         }
 
-        response = self.client.post(reverse("communities:mass_visit", args=[self.community.id]), data)
+        response = self.client.post(
+            reverse("communities:mass_visit", args=[self.community.id]), data
+        )
         self.assertEqual(response.status_code, 302)
 
         # Check MultipleVisit created
-        self.assertEqual(MultipleVisit.objects.filter(community=self.community).count(), 1)
+        self.assertEqual(
+            MultipleVisit.objects.filter(community=self.community).count(), 1
+        )
         mv = MultipleVisit.objects.get(community=self.community)
         self.assertEqual(mv.responsible_name, "Promotor Test")
         self.assertRedirects(
@@ -940,13 +1225,23 @@ class MassMeasurementAndJornadaTests(BaseAuthenticatedTestCase):
             "rows-2-edema": "",
             "rows-2-notes": "",
         }
-        response = self.client.post(reverse("communities:mass_visit", args=[self.community.id]), data)
+        response = self.client.post(
+            reverse("communities:mass_visit", args=[self.community.id]), data
+        )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(MultipleVisit.objects.filter(community=self.community).count(), 1)
+        self.assertEqual(
+            MultipleVisit.objects.filter(community=self.community).count(), 1
+        )
         mv = MultipleVisit.objects.get(community=self.community)
         self.assertEqual(Visit.objects.filter(multiple_visit=mv).count(), 1)
-        self.assertTrue(Metric.objects.filter(visit__patient=self.p1, visit__multiple_visit=mv).exists())
-        self.assertFalse(Visit.objects.filter(patient=self.p2, multiple_visit=mv).exists())
+        self.assertTrue(
+            Metric.objects.filter(
+                visit__patient=self.p1, visit__multiple_visit=mv
+            ).exists()
+        )
+        self.assertFalse(
+            Visit.objects.filter(patient=self.p2, multiple_visit=mv).exists()
+        )
 
         # Other row's typed values are still in the re-rendered form (not wiped).
         self.assertContains(response, 'value="10.1"')
@@ -957,29 +1252,158 @@ class MassMeasurementAndJornadaTests(BaseAuthenticatedTestCase):
         # Saving B onto the same jornada must not drop A's metric.
         data["jornada_id"] = str(mv.id)
         data["save_row"] = str(self.p2.id)
-        response = self.client.post(reverse("communities:mass_visit", args=[self.community.id]), data)
+        response = self.client.post(
+            reverse("communities:mass_visit", args=[self.community.id]), data
+        )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(MultipleVisit.objects.filter(community=self.community).count(), 1)
+        self.assertEqual(
+            MultipleVisit.objects.filter(community=self.community).count(), 1
+        )
         self.assertEqual(Visit.objects.filter(multiple_visit=mv).count(), 2)
         m1 = Metric.objects.get(visit__patient=self.p1, visit__multiple_visit=mv)
         self.assertEqual(m1.weight, 14.2)
 
+    def _mass_post(self, p2_height="80.0", save_row=None, jornada_id="", ajax=False):
+        data = {
+            "date": "2026-08-17",
+            "responsible_name": "Promotor Test",
+            "notes": "",
+            "jornada_id": jornada_id,
+            "rows-TOTAL_FORMS": "3",
+            "rows-INITIAL_FORMS": "3",
+            "rows-MIN_NUM_FORMS": "0",
+            "rows-MAX_NUM_FORMS": "1000",
+            "rows-0-patient_id": str(self.p1.id),
+            "rows-0-weight": "14.2",
+            "rows-0-height": "95.5",
+            "rows-0-standing_or_upright": "True",
+            "rows-0-muac": "",
+            "rows-0-edema": "",
+            "rows-0-notes": "",
+            "rows-1-patient_id": str(self.p2.id),
+            "rows-1-weight": "10.1",
+            "rows-1-height": p2_height,
+            "rows-1-standing_or_upright": "False",
+            "rows-1-muac": "",
+            "rows-1-edema": "",
+            "rows-1-notes": "borrador B",
+            "rows-2-patient_id": str(self.p3.id),
+            "rows-2-weight": "",
+            "rows-2-height": "",
+            "rows-2-standing_or_upright": "",
+            "rows-2-muac": "",
+            "rows-2-edema": "",
+            "rows-2-notes": "",
+        }
+        if save_row is not None:
+            data["save_row"] = str(save_row)
+        kwargs = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"} if ajax else {}
+        return self.client.post(
+            reverse("communities:mass_visit", args=[self.community.id]), data, **kwargs
+        )
+
+    def test_mass_visit_ajax_row_save_returns_json_and_reuses_jornada(self):
+        response = self._mass_post(save_row=self.p1.id, ajax=True)
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["patient_id"], self.p1.id)
+        self.assertGreater(len(payload["badges"]), 0)
+        self.assertEqual(
+            MultipleVisit.objects.filter(community=self.community).count(), 1
+        )
+        mv = MultipleVisit.objects.get(community=self.community)
+        self.assertEqual(payload["jornada_id"], mv.id)
+        self.assertEqual(Visit.objects.filter(multiple_visit=mv).count(), 1)
+        self.assertFalse(
+            Visit.objects.filter(patient=self.p2, multiple_visit=mv).exists()
+        )
+
+        response = self._mass_post(
+            save_row=self.p2.id, jornada_id=str(mv.id), ajax=True
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["ok"])
+        self.assertEqual(
+            MultipleVisit.objects.filter(community=self.community).count(), 1
+        )
+        self.assertEqual(Visit.objects.filter(multiple_visit=mv).count(), 2)
+        self.assertEqual(
+            Metric.objects.get(visit__patient=self.p1, visit__multiple_visit=mv).weight,
+            14.2,
+        )
+
+    def test_mass_visit_ajax_row_save_allows_incomplete_neighbor(self):
+        response = self._mass_post(p2_height="", save_row=self.p1.id, ajax=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["ok"])
+        self.assertEqual(Visit.objects.filter(patient=self.p1).count(), 1)
+        self.assertFalse(Visit.objects.filter(patient=self.p2).exists())
+
+    def test_mass_visit_save_without_muac_keeps_stored_value(self):
+        mv = MultipleVisit.objects.create(community=self.community)
+        visit = Visit.objects.create(patient=self.p1, multiple_visit=mv, date=mv.date)
+        Metric.objects.create(visit=visit, weight=14.0, height=95.0, muac=14.5)
+        data = {
+            "date": "2026-08-17",
+            "responsible_name": "Promotor Test",
+            "notes": "",
+            "jornada_id": str(mv.id),
+            "save_row": str(self.p1.id),
+            "rows-TOTAL_FORMS": "1",
+            "rows-INITIAL_FORMS": "1",
+            "rows-MIN_NUM_FORMS": "0",
+            "rows-MAX_NUM_FORMS": "1000",
+            "rows-0-patient_id": str(self.p1.id),
+            "rows-0-weight": "14.2",
+            "rows-0-height": "95.5",
+            "rows-0-standing_or_upright": "True",
+            "rows-0-edema": "",
+            "rows-0-notes": "",
+        }
+        response = self.client.post(
+            reverse("communities:mass_visit", args=[self.community.id]),
+            data,
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        metric = Metric.objects.get(visit=visit)
+        self.assertEqual(metric.weight, 14.2)
+        self.assertEqual(metric.muac, 14.5)
+
+    def test_mass_visit_ajax_row_save_rejects_incomplete_row(self):
+        response = self._mass_post(save_row=self.p2.id, p2_height="", ajax=True)
+        self.assertEqual(response.status_code, 400)
+        payload = response.json()
+        self.assertFalse(payload["ok"])
+        self.assertTrue(payload["row_errors"])
+        self.assertEqual(Visit.objects.count(), 0)
+        self.assertEqual(MultipleVisit.objects.count(), 0)
+
     def test_mass_measurement_row_form_validation(self):
         # Weight provided without height -> invalid
-        form1 = MassMeasurementRowForm(data={"patient_id": self.p1.id, "weight": 10.0, "height": ""})
+        form1 = MassMeasurementRowForm(
+            data={"patient_id": self.p1.id, "weight": 10.0, "height": ""}
+        )
         self.assertFalse(form1.is_valid())
 
         # Height provided without weight -> invalid
-        form2 = MassMeasurementRowForm(data={"patient_id": self.p1.id, "weight": "", "height": 80.0})
+        form2 = MassMeasurementRowForm(
+            data={"patient_id": self.p1.id, "weight": "", "height": 80.0}
+        )
         self.assertFalse(form2.is_valid())
 
         # Both blank -> valid (will be skipped)
-        form3 = MassMeasurementRowForm(data={"patient_id": self.p1.id, "weight": "", "height": ""})
+        form3 = MassMeasurementRowForm(
+            data={"patient_id": self.p1.id, "weight": "", "height": ""}
+        )
         self.assertTrue(form3.is_valid())
         self.assertFalse(form3.has_data())
 
         # Both provided -> valid with data
-        form4 = MassMeasurementRowForm(data={"patient_id": self.p1.id, "weight": 11.0, "height": 82.0})
+        form4 = MassMeasurementRowForm(
+            data={"patient_id": self.p1.id, "weight": 11.0, "height": 82.0}
+        )
         self.assertTrue(form4.is_valid())
         self.assertTrue(form4.has_data())
 
@@ -987,8 +1411,12 @@ class MassMeasurementAndJornadaTests(BaseAuthenticatedTestCase):
 class VisitEnteredByTests(BaseAuthenticatedTestCase):
     def setUp(self):
         super().setUp()
-        self.community = Community.objects.create(name="Xucaneb", municipality="Rabinal")
-        self.family = Family.objects.create(responsible_name="Familia Entered", community=self.community)
+        self.community = Community.objects.create(
+            name="Xucaneb", municipality="Rabinal"
+        )
+        self.family = Family.objects.create(
+            responsible_name="Familia Entered", community=self.community
+        )
         self.patient = Patient.objects.create(
             code="XE01",
             name="Niño Entered",
@@ -1043,14 +1471,18 @@ class VisitEnteredByTests(BaseAuthenticatedTestCase):
             "rows-0-edema": False,
             "rows-0-notes": "",
         }
-        response = self.client.post(reverse("communities:mass_visit", args=[self.community.id]), data)
+        response = self.client.post(
+            reverse("communities:mass_visit", args=[self.community.id]), data
+        )
         self.assertEqual(response.status_code, 302)
 
         visit = Visit.objects.get(patient=self.patient)
         self.assertEqual(visit.entered_by, self.user)
 
         detail = self.client.get(
-            reverse("communities:jornada", args=[self.community.id, visit.multiple_visit_id])
+            reverse(
+                "communities:jornada", args=[self.community.id, visit.multiple_visit_id]
+            )
         )
         self.assertEqual(detail.status_code, 200)
         self.assertContains(detail, self.user.username)
@@ -1064,17 +1496,25 @@ class NutritionalStatusHelperTests(TestCase):
 
     def test_status_for_edema(self):
         family = Family.objects.create(responsible_name="Fam")
-        patient = Patient.objects.create(code="P", name="P", gender="M", dob=datetime.date(2022, 1, 1), family=family)
+        patient = Patient.objects.create(
+            code="P", name="P", gender="M", dob=datetime.date(2022, 1, 1), family=family
+        )
         visit = Visit.objects.create(patient=patient)
-        metric = Metric.objects.create(visit=visit, weight=10.0, height=80.0, edema=True)
+        metric = Metric.objects.create(
+            visit=visit, weight=10.0, height=80.0, edema=True
+        )
         status = get_nutritional_status(metric)
         self.assertIn("Desnutrición Aguda Severa (Edema)", status["status"])
         self.assertEqual(status["badge_class"], "danger")
 
     def test_status_for_weight_loss_alert(self):
         family = Family.objects.create(responsible_name="Fam")
-        patient = Patient.objects.create(code="P", name="P", gender="M", dob=datetime.date(2022, 1, 1), family=family)
-        v1 = Visit.objects.create(patient=patient, date=timezone.now() - datetime.timedelta(days=30))
+        patient = Patient.objects.create(
+            code="P", name="P", gender="M", dob=datetime.date(2022, 1, 1), family=family
+        )
+        v1 = Visit.objects.create(
+            patient=patient, date=timezone.now() - datetime.timedelta(days=30)
+        )
         m1 = Metric.objects.create(visit=v1, weight=12.0, height=80.0)
         v2 = Visit.objects.create(patient=patient, date=timezone.now())
         m2 = Metric.objects.create(visit=v2, weight=11.5, height=81.0)
@@ -1088,8 +1528,16 @@ class HouseholdStatusHistoryTests(TestCase):
         self.well = WaterSource.objects.create(name="Pozo")
         self.river = WaterSource.objects.create(name="Río")
         # Created out of chronological order to prove lookups sort by recorded_at, not insertion order.
-        HouseholdStatus.objects.create(family=self.family, recorded_at=datetime.date(2024, 6, 1), water_source=self.river)
-        HouseholdStatus.objects.create(family=self.family, recorded_at=datetime.date(2023, 1, 1), water_source=self.well)
+        HouseholdStatus.objects.create(
+            family=self.family,
+            recorded_at=datetime.date(2024, 6, 1),
+            water_source=self.river,
+        )
+        HouseholdStatus.objects.create(
+            family=self.family,
+            recorded_at=datetime.date(2023, 1, 1),
+            water_source=self.well,
+        )
 
     def test_status_as_of_picks_the_snapshot_in_effect_on_that_date(self):
         status = self.family.status_as_of(datetime.date(2023, 6, 1))
@@ -1110,21 +1558,47 @@ class HouseholdStatusHistoryTests(TestCase):
 class LongformExportTests(TestCase):
     def setUp(self):
         self.community = Community.objects.create(name="Aldea Test")
-        self.family = Family.objects.create(responsible_name="Familia Test", community=self.community)
+        self.family = Family.objects.create(
+            responsible_name="Familia Test", community=self.community
+        )
         self.well = WaterSource.objects.create(name="Pozo")
         self.river = WaterSource.objects.create(name="Río")
-        HouseholdStatus.objects.create(family=self.family, recorded_at=datetime.date(2024, 6, 1), water_source=self.river)
-        HouseholdStatus.objects.create(family=self.family, recorded_at=datetime.date(2023, 1, 1), water_source=self.well)
+        HouseholdStatus.objects.create(
+            family=self.family,
+            recorded_at=datetime.date(2024, 6, 1),
+            water_source=self.river,
+        )
+        HouseholdStatus.objects.create(
+            family=self.family,
+            recorded_at=datetime.date(2023, 1, 1),
+            water_source=self.well,
+        )
 
         self.patient = Patient.objects.create(
-            code="C1", name="Niño Test", gender="M", dob=datetime.date(2022, 1, 1), family=self.family
+            code="C1",
+            name="Niño Test",
+            gender="M",
+            dob=datetime.date(2022, 1, 1),
+            family=self.family,
         )
-        self.visit1 = Visit.objects.create(patient=self.patient, date=timezone.make_aware(datetime.datetime(2023, 6, 1)))
-        Metric.objects.create(visit=self.visit1, weight=10.0, height=75.0, standing_or_upright=False)
-        EnvironmentMetric.objects.create(visit=self.visit1, dietary_diversity_score=4, breastfeeding=True)
+        self.visit1 = Visit.objects.create(
+            patient=self.patient,
+            date=timezone.make_aware(datetime.datetime(2023, 6, 1)),
+        )
+        Metric.objects.create(
+            visit=self.visit1, weight=10.0, height=75.0, standing_or_upright=False
+        )
+        EnvironmentMetric.objects.create(
+            visit=self.visit1, dietary_diversity_score=4, breastfeeding=True
+        )
 
-        self.visit2 = Visit.objects.create(patient=self.patient, date=timezone.make_aware(datetime.datetime(2024, 8, 1)))
-        Metric.objects.create(visit=self.visit2, weight=13.0, height=88.0, standing_or_upright=True)
+        self.visit2 = Visit.objects.create(
+            patient=self.patient,
+            date=timezone.make_aware(datetime.datetime(2024, 8, 1)),
+        )
+        Metric.objects.create(
+            visit=self.visit2, weight=13.0, height=88.0, standing_or_upright=True
+        )
 
     def test_one_row_per_visit(self):
         df = build_longform_dataframe()
@@ -1137,7 +1611,10 @@ class LongformExportTests(TestCase):
         self.assertEqual(row1["visit_number"], 1)
         self.assertEqual(row2["visit_number"], 2)
         self.assertEqual(row1["days_since_first_visit"], 0)
-        self.assertEqual(row2["days_since_first_visit"], (datetime.date(2024, 8, 1) - datetime.date(2023, 6, 1)).days)
+        self.assertEqual(
+            row2["days_since_first_visit"],
+            (datetime.date(2024, 8, 1) - datetime.date(2023, 6, 1)).days,
+        )
 
     def test_household_status_is_joined_as_of_the_visit_date(self):
         df = build_longform_dataframe()
@@ -1156,13 +1633,20 @@ class LongformExportTests(TestCase):
 
     def test_no_identifying_fields_are_exported(self):
         df = build_longform_dataframe()
-        for leaky_column in ("name", "mother_name", "code", "responsible_name", "contact_person"):
+        for leaky_column in (
+            "name",
+            "mother_name",
+            "code",
+            "responsible_name",
+            "contact_person",
+        ):
             self.assertNotIn(leaky_column, df.columns)
 
 
 class CsrfSettingsTests(TestCase):
     def test_csrf_trusted_origins_is_configured(self):
         from django.conf import settings
+
         self.assertTrue(hasattr(settings, "CSRF_TRUSTED_ORIGINS"))
         self.assertIsInstance(settings.CSRF_TRUSTED_ORIGINS, list)
 
@@ -1170,6 +1654,7 @@ class CsrfSettingsTests(TestCase):
 class WhoReferenceTests(TestCase):
     def test_sex_normalization(self):
         from .who_reference import normalize_sex
+
         self.assertEqual(normalize_sex("male"), "male")
         self.assertEqual(normalize_sex("M"), "male")
         self.assertEqual(normalize_sex("masculino"), "male")
@@ -1181,6 +1666,7 @@ class WhoReferenceTests(TestCase):
 
     def test_z_zero_equals_median_m(self):
         from .who_reference import reference_band, get_lms_for_point
+
         # Test HAZ at 12 months for male
         lms_haz = get_lms_for_point("hfa", "male", 12)
         band_haz = reference_band("hfa", "male", [12])[0]
@@ -1208,7 +1694,13 @@ class WhoReferenceTests(TestCase):
         # 1. Height-for-age (HAZ) at 12 months (male)
         obs_haz = pygrowup.Observation(sex="male", age_in_months=12)
         band_haz = reference_band("hfa", "male", [12])[0]
-        for z_key, expected_z in [("-2SD", -2.0), ("-1SD", -1.0), ("0", 0.0), ("+1SD", 1.0), ("+2SD", 2.0)]:
+        for z_key, expected_z in [
+            ("-2SD", -2.0),
+            ("-1SD", -1.0),
+            ("0", 0.0),
+            ("+1SD", 1.0),
+            ("+2SD", 2.0),
+        ]:
             val = band_haz[z_key]
             calc_z = float(obs_haz.lhfa(val, recumbent=False, auto_adjust=False))
             self.assertAlmostEqual(calc_z, expected_z, delta=0.05)
@@ -1216,7 +1708,13 @@ class WhoReferenceTests(TestCase):
         # 2. Weight-for-age (WAZ) at 18 months (female)
         obs_waz = pygrowup.Observation(sex="female", age_in_months=18)
         band_waz = reference_band("wfa", "female", [18])[0]
-        for z_key, expected_z in [("-2SD", -2.0), ("-1SD", -1.0), ("0", 0.0), ("+1SD", 1.0), ("+2SD", 2.0)]:
+        for z_key, expected_z in [
+            ("-2SD", -2.0),
+            ("-1SD", -1.0),
+            ("0", 0.0),
+            ("+1SD", 1.0),
+            ("+2SD", 2.0),
+        ]:
             val = band_waz[z_key]
             calc_z = float(obs_waz.wfa(val))
             self.assertAlmostEqual(calc_z, expected_z, delta=0.05)
@@ -1224,7 +1722,13 @@ class WhoReferenceTests(TestCase):
         # 3. Weight-for-height (WHZ) at 85cm (male)
         obs_whz = pygrowup.Observation(sex="male", age_in_months=24)
         band_whz = reference_band("wfh", "male", [85.0])[0]
-        for z_key, expected_z in [("-2SD", -2.0), ("-1SD", -1.0), ("0", 0.0), ("+1SD", 1.0), ("+2SD", 2.0)]:
+        for z_key, expected_z in [
+            ("-2SD", -2.0),
+            ("-1SD", -1.0),
+            ("0", 0.0),
+            ("+1SD", 1.0),
+            ("+2SD", 2.0),
+        ]:
             val = band_whz[z_key]
             calc_z = float(obs_whz.wfh(val, 85.0))
             self.assertAlmostEqual(calc_z, expected_z, delta=0.05)
@@ -1233,7 +1737,9 @@ class WhoReferenceTests(TestCase):
 class WhzCalculationTests(TestCase):
     def setUp(self):
         self.community = Community.objects.create(name="WHZBand")
-        self.family = Family.objects.create(responsible_name="Familia WHZ", community=self.community)
+        self.family = Family.objects.create(
+            responsible_name="Familia WHZ", community=self.community
+        )
         self.patient = Patient.objects.create(
             name="Bebe WHZ",
             gender="M",
@@ -1291,8 +1797,12 @@ class WhzCalculationTests(TestCase):
 class GrowthChartTests(BaseAuthenticatedTestCase):
     def setUp(self):
         super().setUp()
-        self.community = Community.objects.create(name="Chicacao", municipality="Rabinal")
-        self.family = Family.objects.create(responsible_name="Familia Perez", community=self.community)
+        self.community = Community.objects.create(
+            name="Chicacao", municipality="Rabinal"
+        )
+        self.family = Family.objects.create(
+            responsible_name="Familia Perez", community=self.community
+        )
         self.patient = Patient.objects.create(
             code="CHI01",
             name="Carlos Perez",
@@ -1305,19 +1815,25 @@ class GrowthChartTests(BaseAuthenticatedTestCase):
             patient=self.patient,
             date=timezone.make_aware(datetime.datetime(2022, 7, 1)),
         )
-        Metric.objects.create(visit=self.v1, weight=7.5, height=67.0, standing_or_upright=False)
+        Metric.objects.create(
+            visit=self.v1, weight=7.5, height=67.0, standing_or_upright=False
+        )
 
         self.v2 = Visit.objects.create(
             patient=self.patient,
             date=timezone.make_aware(datetime.datetime(2023, 1, 1)),
         )
-        Metric.objects.create(visit=self.v2, weight=9.5, height=75.0, standing_or_upright=True)
+        Metric.objects.create(
+            visit=self.v2, weight=9.5, height=75.0, standing_or_upright=True
+        )
 
         self.v3 = Visit.objects.create(
             patient=self.patient,
             date=timezone.make_aware(datetime.datetime(2023, 7, 1)),
         )
-        Metric.objects.create(visit=self.v3, weight=11.0, height=84.0, standing_or_upright=True)
+        Metric.objects.create(
+            visit=self.v3, weight=11.0, height=84.0, standing_or_upright=True
+        )
 
     def test_compute_patient_growth_series_decoupled(self):
         from .patient_graph import compute_patient_growth_series
@@ -1340,7 +1856,9 @@ class GrowthChartTests(BaseAuthenticatedTestCase):
     def test_compute_group_growth_series_stub(self):
         from .patient_graph import compute_group_growth_series
 
-        group_data = compute_group_growth_series([self.patient], indicator="hfa", group_name="Comunidad Test")
+        group_data = compute_group_growth_series(
+            [self.patient], indicator="hfa", group_name="Comunidad Test"
+        )
         self.assertIn("series", group_data)
         self.assertIn("Crecimiento Grupal", group_data["title"])
         self.assertTrue(len(group_data["series"]) >= 4)
@@ -1349,9 +1867,16 @@ class GrowthChartTests(BaseAuthenticatedTestCase):
         from .patient_graph import render_chart_to_bytes
 
         series_list = [
-            {"label": "Test Series", "xs": [0, 1, 2], "ys": [10, 20, 30], "style": {"color": "blue"}}
+            {
+                "label": "Test Series",
+                "xs": [0, 1, 2],
+                "ys": [10, 20, 30],
+                "style": {"color": "blue"},
+            }
         ]
-        png_bytes = render_chart_to_bytes(series_list, title="Test Chart", xlabel="X", ylabel="Y")
+        png_bytes = render_chart_to_bytes(
+            series_list, title="Test Chart", xlabel="X", ylabel="Y"
+        )
         self.assertIsInstance(png_bytes, bytes)
         self.assertTrue(png_bytes.startswith(b"\x89PNG"))
 
@@ -1410,9 +1935,15 @@ class GrowthChartTests(BaseAuthenticatedTestCase):
         self.assertEqual(res.status_code, 200)
         content = res.content.decode("utf-8")
         self.assertIn("Gráficas de Crecimiento", content)
-        self.assertIn(f"personal_progress.png?person_id={self.patient.id}&indicator=hfa", content)
-        self.assertIn(f"personal_progress.png?person_id={self.patient.id}&indicator=wfa", content)
-        self.assertIn(f"personal_progress.png?person_id={self.patient.id}&indicator=wfh", content)
+        self.assertIn(
+            f"personal_progress.png?person_id={self.patient.id}&indicator=hfa", content
+        )
+        self.assertIn(
+            f"personal_progress.png?person_id={self.patient.id}&indicator=wfa", content
+        )
+        self.assertIn(
+            f"personal_progress.png?person_id={self.patient.id}&indicator=wfh", content
+        )
 
 
 class TriStateClinicalFlagTests(BaseAuthenticatedTestCase):
@@ -1434,7 +1965,9 @@ class TriStateClinicalFlagTests(BaseAuthenticatedTestCase):
         for name in METRIC_CLINICAL_FLAGS:
             self.assertIsNone(getattr(metric, name), name)
 
-        env = EnvironmentMetric.objects.create(visit=self.visit, dietary_diversity_score=3)
+        env = EnvironmentMetric.objects.create(
+            visit=self.visit, dietary_diversity_score=3
+        )
         env.refresh_from_db()
         self.assertIsNone(env.breastfeeding)
         self.assertIsNone(env.immunization_up_to_date)
@@ -1501,7 +2034,10 @@ class TriStateClinicalFlagTests(BaseAuthenticatedTestCase):
     def test_forms_render_si_no_sin_dato(self):
         env_form = EnvironmentMetricForm()
         self.assertEqual(
-            [label for _value, label in env_form.fields["breastfeeding"].widget.choices],
+            [
+                label
+                for _value, label in env_form.fields["breastfeeding"].widget.choices
+            ],
             ["Sin dato", "Sí", "No"],
         )
         metric_form = MetricForm()
@@ -1605,7 +2141,9 @@ class TriStateClinicalFlagTests(BaseAuthenticatedTestCase):
 class MetricGuardrailTests(TestCase):
     def test_blank_position_defaults_from_age(self):
         community = Community.objects.create(name="Guardrails")
-        family = Family.objects.create(responsible_name="Familia Guard", community=community)
+        family = Family.objects.create(
+            responsible_name="Familia Guard", community=community
+        )
         visit_date = timezone.now()
         infant = Patient.objects.create(
             name="Bebe",
@@ -1621,8 +2159,12 @@ class MetricGuardrailTests(TestCase):
         )
         infant_visit = Visit.objects.create(patient=infant, date=visit_date)
         older_visit = Visit.objects.create(patient=older, date=visit_date)
-        infant_metric = Metric.objects.create(visit=infant_visit, weight=6.0, height=60.0)
-        older_metric = Metric.objects.create(visit=older_visit, weight=12.0, height=90.0)
+        infant_metric = Metric.objects.create(
+            visit=infant_visit, weight=6.0, height=60.0
+        )
+        older_metric = Metric.objects.create(
+            visit=older_visit, weight=12.0, height=90.0
+        )
         explicit = Metric.objects.create(
             visit=Visit.objects.create(patient=infant, date=visit_date),
             weight=6.2,
@@ -1636,7 +2178,9 @@ class MetricGuardrailTests(TestCase):
 
     def test_metric_form_rejects_weight_and_height_outside_range(self):
         community = Community.objects.create(name="Rangos")
-        family = Family.objects.create(responsible_name="Familia Rango", community=community)
+        family = Family.objects.create(
+            responsible_name="Familia Rango", community=community
+        )
         patient = Patient.objects.create(
             name="Rango",
             gender="M",
@@ -1644,10 +2188,30 @@ class MetricGuardrailTests(TestCase):
             family=family,
         )
         visit = Visit.objects.create(patient=patient)
-        light = MetricForm(data={"visit": visit.pk, "weight": "0.1", "height": "80", "standing_or_upright": "True"})
-        tall = MetricForm(data={"visit": visit.pk, "weight": "10", "height": "10", "standing_or_upright": "True"})
+        light = MetricForm(
+            data={
+                "visit": visit.pk,
+                "weight": "0.1",
+                "height": "80",
+                "standing_or_upright": "True",
+            }
+        )
+        tall = MetricForm(
+            data={
+                "visit": visit.pk,
+                "weight": "10",
+                "height": "10",
+                "standing_or_upright": "True",
+            }
+        )
         ok = MetricForm(
-            data={"visit": visit.pk, "weight": "10", "height": "80", "muac": "", "standing_or_upright": "True"}
+            data={
+                "visit": visit.pk,
+                "weight": "10",
+                "height": "80",
+                "muac": "",
+                "standing_or_upright": "True",
+            }
         )
 
         self.assertFalse(light.is_valid())
@@ -1660,8 +2224,12 @@ class PatientSearchTests(BaseAuthenticatedTestCase):
         super().setUp()
         self.community = Community.objects.create(name="Nimacabaj")
         other = Community.objects.create(name="Otra")
-        family = Family.objects.create(responsible_name="Familia Nima", community=self.community)
-        other_family = Family.objects.create(responsible_name="Familia Otra", community=other)
+        family = Family.objects.create(
+            responsible_name="Familia Nima", community=self.community
+        )
+        other_family = Family.objects.create(
+            responsible_name="Familia Otra", community=other
+        )
         self.patient = Patient.objects.create(
             name="Niño Nímacabaj",
             code="NIM-01",
@@ -1683,7 +2251,9 @@ class PatientSearchTests(BaseAuthenticatedTestCase):
         self.assertNotContains(by_name, "Ajeno")
         by_code = self.client.get(reverse("patients:list") + "?q=NIM-01")
         self.assertContains(by_code, "Niño Nímacabaj")
-        everyone = self.client.get(reverse("patients:list") + f"?q=&community={self.community.id}")
+        everyone = self.client.get(
+            reverse("patients:list") + f"?q=&community={self.community.id}"
+        )
         self.assertContains(everyone, "Niño Nímacabaj")
         self.assertNotContains(everyone, "Ajeno")
 
@@ -1701,8 +2271,12 @@ class MassVisitChildSearchTests(BaseAuthenticatedTestCase):
         super().setUp()
         self.community = Community.objects.create(name="Jornada Busqueda")
         other = Community.objects.create(name="Otra Jornada")
-        family = Family.objects.create(responsible_name="Madre Buscada", community=self.community)
-        other_family = Family.objects.create(responsible_name="Madre Ajena", community=other)
+        family = Family.objects.create(
+            responsible_name="Madre Buscada", community=self.community
+        )
+        other_family = Family.objects.create(
+            responsible_name="Madre Ajena", community=other
+        )
         self.patient = Patient.objects.create(
             name="Lucia Buscada",
             code="BUS-1",
@@ -1738,7 +2312,9 @@ class MassVisitChildSearchTests(BaseAuthenticatedTestCase):
 class JornadaStatusBadgeTests(BaseAuthenticatedTestCase):
     def test_jornada_shows_computed_severe_badge_and_no_diagnosis_field(self):
         community = Community.objects.create(name="Semáforo")
-        family = Family.objects.create(responsible_name="Familia Semaforo", community=community)
+        family = Family.objects.create(
+            responsible_name="Familia Semaforo", community=community
+        )
         patient = Patient.objects.create(
             name="Niño Severo",
             gender="M",
@@ -1747,10 +2323,14 @@ class JornadaStatusBadgeTests(BaseAuthenticatedTestCase):
         )
         jornada = MultipleVisit.objects.create(community=community)
         visit = Visit.objects.create(patient=patient, multiple_visit=jornada)
-        metric = Metric.objects.create(visit=visit, weight=8.0, height=80.0, standing_or_upright=True)
+        metric = Metric.objects.create(
+            visit=visit, weight=8.0, height=80.0, standing_or_upright=True
+        )
         Metric.objects.filter(pk=metric.pk).update(wfhz=-3.5)
 
-        response = self.client.get(reverse("communities:jornada", args=[community.id, jornada.id]))
+        response = self.client.get(
+            reverse("communities:jornada", args=[community.id, jornada.id])
+        )
         self.assertContains(response, "Desnutrición Aguda Severa")
         self.assertNotContains(response, 'name="diagnosis"')
 
@@ -1784,9 +2364,13 @@ class RekeyPatientsCommandTests(TestCase):
             with key_path.open("w", newline="", encoding="utf-8") as handle:
                 writer = csv.DictWriter(handle, fieldnames=["original", "pseudonym"])
                 writer.writeheader()
-                writer.writerow({"original": "María López", "pseudonym": "dddddddddddd"})
+                writer.writerow(
+                    {"original": "María López", "pseudonym": "dddddddddddd"}
+                )
                 writer.writerow({"original": "Ana López", "pseudonym": "eeeeeeeeeeee"})
-                writer.writerow({"original": "Familia López", "pseudonym": "aaaabbbbcccc"})
+                writer.writerow(
+                    {"original": "Familia López", "pseudonym": "aaaabbbbcccc"}
+                )
 
             call_command("rekey_patients", rekey=[str(key_path)])
 
@@ -1801,7 +2385,9 @@ class PoundInputFormsUnitTests(BaseAuthenticatedTestCase):
     def setUp(self):
         super().setUp()
         self.community = Community.objects.create(name="Comunidad Test Libras")
-        self.family = Family.objects.create(responsible_name="Familia Test", community=self.community)
+        self.family = Family.objects.create(
+            responsible_name="Familia Test", community=self.community
+        )
         self.patient = Patient.objects.create(
             code="PND-01",
             name="Niño Libras",
@@ -1824,7 +2410,9 @@ class PoundInputFormsUnitTests(BaseAuthenticatedTestCase):
         self.assertContains(response, "weight_unit_converter.js")
 
     def test_mass_visit_template_renders_master_toggle_and_row_feedbacks(self):
-        response = self.client.get(reverse("communities:mass_visit", args=[self.community.id]))
+        response = self.client.get(
+            reverse("communities:mass_visit", args=[self.community.id])
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'id="mass-unit-toggle"')
         self.assertContains(response, 'data-unit="kg"')

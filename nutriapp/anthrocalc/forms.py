@@ -30,6 +30,14 @@ def coerce_yes_no_unknown(value):
     return None
 
 
+# Same posture choices as the mass-visit grid. Blank leaves the value unset.
+STANDING_CHOICES = (
+    ("", "-- Posición --"),
+    ("False", "Acostado"),
+    ("True", "De pie"),
+)
+
+
 class YesNoUnknownFormField(forms.TypedChoiceField):
     """Sí / No / Sin dato, stored as True / False / None."""
 
@@ -69,7 +77,9 @@ def jornadas_for_patient(patient):
     return MultipleVisit.objects.filter(community=community).order_by("-date")
 
 
-def _resolve_patient(*, data=None, initial=None, instance=None, patient_field="patient"):
+def _resolve_patient(
+    *, data=None, initial=None, instance=None, patient_field="patient"
+):
     """Best-effort patient from POST data, initial, or a model instance."""
     raw = None
     if data is not None:
@@ -143,7 +153,7 @@ class PatientForm(forms.ModelForm):
         ]
         widgets = {
             "enrolled_on": forms.DateInput(attrs={"type": "date"}),
-            "dob": forms.DateInput(attrs={"type": "date"}), 
+            "dob": forms.DateInput(attrs={"type": "date"}),
         }
 
     field_order = [
@@ -166,7 +176,9 @@ class PatientForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["code"].required = False
-        self.fields["code"].help_text = "Opcional. Si se deja vacío, se genera automáticamente (QA + municipio + comunidad + número)."
+        self.fields["code"].help_text = (
+            "Opcional. Si se deja vacío, se genera automáticamente (QA + municipio + comunidad + número)."
+        )
         self.fields["family"].required = False
         if self.instance and self.instance.pk and self.instance.family:
             if self.instance.family.community:
@@ -182,7 +194,10 @@ class PatientForm(forms.ModelForm):
         cleaned_data["code"] = code
 
         if not family and not new_family_name:
-            self.add_error("family", "Debe seleccionar una familia existente o ingresar el nombre para una nueva.")
+            self.add_error(
+                "family",
+                "Debe seleccionar una familia existente o ingresar el nombre para una nueva.",
+            )
 
         return cleaned_data
 
@@ -201,7 +216,9 @@ class PatientForm(forms.ModelForm):
             community, _ = Community.objects.get_or_create(name=new_community_name)
 
         if not family and new_family_name:
-            family = Family.objects.create(responsible_name=new_family_name, community=community)
+            family = Family.objects.create(
+                responsible_name=new_family_name, community=community
+            )
             instance.family = family
         elif family:
             if community and family.community != community:
@@ -221,6 +238,7 @@ class VisitForm(forms.ModelForm):
         fields = ["patient", "date", "notes", "multiple_visit"]
         labels = {
             "multiple_visit": "Jornada",
+            "notes": "Observaciones",
         }
 
     def __init__(self, *args, **kwargs):
@@ -251,7 +269,21 @@ class VisitForm(forms.ModelForm):
 
 class MetricForm(forms.ModelForm):
     patient = forms.ModelChoiceField(
-        queryset=Patient.objects.all(), required=False, label="Paciente (para crear visita implícita)"
+        queryset=Patient.objects.all(),
+        required=False,
+        label="Paciente (le crea una visita implícita)",
+    )
+    observaciones = forms.CharField(
+        required=False,
+        label="Observaciones",
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    standing_or_upright = forms.TypedChoiceField(
+        label="Cómo fue medido",
+        choices=STANDING_CHOICES,
+        coerce=coerce_yes_no_unknown,
+        empty_value=None,
+        required=False,
     )
     multiple_visit = forms.ModelChoiceField(
         queryset=MultipleVisit.objects.none(),
@@ -291,6 +323,13 @@ class MetricForm(forms.ModelForm):
         # If visit is provided, patient is not strictly needed for creation here,
         # but we might want to make visit optional if patient is provided.
         self.fields["visit"].required = False
+        if not self.is_bound:
+            # The model stores a bool; the select options are the strings "True"/"False".
+            standing = self.initial.get("standing_or_upright")
+            if standing is True:
+                self.initial["standing_or_upright"] = "True"
+            elif standing is False:
+                self.initial["standing_or_upright"] = "False"
 
         patient = _resolve_patient(
             data=self.data or None,
@@ -311,7 +350,9 @@ class MetricForm(forms.ModelForm):
                 patient = visit.patient
             else:
                 try:
-                    visit = Visit.objects.select_related("patient__family__community").get(pk=visit)
+                    visit = Visit.objects.select_related(
+                        "patient__family__community"
+                    ).get(pk=visit)
                     patient = visit.patient
                 except (Visit.DoesNotExist, TypeError, ValueError):
                     pass
@@ -324,6 +365,30 @@ class MetricForm(forms.ModelForm):
             self.fields["multiple_visit"].queryset = jornadas_for_patient(patient)
 
         use_yes_no_unknown_fields(self, METRIC_CLINICAL_FLAGS)
+        if not self.is_bound:
+            notes_visit = self._visit_for_observaciones()
+            if notes_visit is not None:
+                self.fields["observaciones"].initial = notes_visit.notes or ""
+
+    def _visit_for_observaciones(self):
+        if getattr(self.instance, "visit_id", None):
+            return self.instance.visit
+        raw = self.initial.get("visit")
+        if isinstance(raw, Visit):
+            return raw
+        if not raw:
+            return None
+        try:
+            return Visit.objects.get(pk=raw)
+        except (Visit.DoesNotExist, TypeError, ValueError):
+            return None
+
+    def save_observaciones(self, visit):
+        """Write the observaciones box onto the visit. A post that omits the field leaves notes alone."""
+        if "observaciones" not in self.data:
+            return
+        visit.notes = self.cleaned_data.get("observaciones") or None
+        visit.save(update_fields=["notes"])
 
     def clean(self):
         """Validate that either an existing visit or a patient is selected and the jornada matches the patient community.
@@ -378,18 +443,32 @@ class MassMeasurementHeaderForm(forms.Form):
     date = forms.DateField(
         initial=datetime.date.today,
         label="Fecha de Jornada",
-        widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+        widget=forms.DateInput(
+            format="%Y-%m-%d",
+            attrs={"type": "date", "class": "form-control"},
+        ),
     )
     responsible_name = forms.CharField(
         max_length=200,
         required=False,
         label="Encargado / Promotor",
-        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Nombre del promotor o encargado"}),
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "Nombre del promotor o encargado",
+            }
+        ),
     )
     notes = forms.CharField(
         required=False,
         label="Notas de la Jornada",
-        widget=forms.Textarea(attrs={"class": "form-control", "rows": 2, "placeholder": "Observaciones generales de la jornada..."}),
+        widget=forms.Textarea(
+            attrs={
+                "class": "form-control",
+                "rows": 2,
+                "placeholder": "Observaciones generales de la jornada...",
+            }
+        ),
     )
 
 
@@ -399,16 +478,28 @@ class MassMeasurementRowForm(forms.Form):
         required=False,
         min_value=0.5,
         max_value=150.0,
-        widget=forms.NumberInput(attrs={"class": "form-control form-control-sm text-end", "step": "0.01", "placeholder": "kg"}),
+        widget=forms.NumberInput(
+            attrs={
+                "class": "form-control form-control-sm text-end",
+                "step": "0.01",
+                "placeholder": "kg",
+            }
+        ),
     )
     height = forms.FloatField(
         required=False,
         min_value=20.0,
         max_value=250.0,
-        widget=forms.NumberInput(attrs={"class": "form-control form-control-sm text-end", "step": "0.1", "placeholder": "cm"}),
+        widget=forms.NumberInput(
+            attrs={
+                "class": "form-control form-control-sm text-end",
+                "step": "0.1",
+                "placeholder": "cm",
+            }
+        ),
     )
     standing_or_upright = forms.ChoiceField(
-        choices=[("", "-- Posición --"), ("False", "Acostado"), ("True", "De pie")],
+        choices=STANDING_CHOICES,
         required=False,
         widget=forms.Select(attrs={"class": "form-select form-select-sm"}),
     )
@@ -416,7 +507,13 @@ class MassMeasurementRowForm(forms.Form):
         required=False,
         min_value=5.0,
         max_value=50.0,
-        widget=forms.NumberInput(attrs={"class": "form-control form-control-sm text-end", "step": "0.1", "placeholder": "cm"}),
+        widget=forms.NumberInput(
+            attrs={
+                "class": "form-control form-control-sm text-end",
+                "step": "0.1",
+                "placeholder": "cm",
+            }
+        ),
     )
     edema = YesNoUnknownFormField(
         label="Edema",
@@ -425,7 +522,12 @@ class MassMeasurementRowForm(forms.Form):
     notes = forms.CharField(
         required=False,
         max_length=255,
-        widget=forms.TextInput(attrs={"class": "form-control form-control-sm", "placeholder": "Notas / Signos"}),
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control form-control-sm",
+                "placeholder": "Notas / Signos",
+            }
+        ),
     )
 
     def clean(self):
@@ -434,14 +536,21 @@ class MassMeasurementRowForm(forms.Form):
         weight = cleaned_data.get("weight")
         height = cleaned_data.get("height")
 
-        if (weight is not None and height is None) or (weight is None and height is not None):
-            raise forms.ValidationError("Debe ingresar tanto el peso como la altura para registrar la medición.")
+        if (weight is not None and height is None) or (
+            weight is None and height is not None
+        ):
+            raise forms.ValidationError(
+                "Debe ingresar tanto el peso como la altura para registrar la medición."
+            )
 
         return cleaned_data
 
     def has_data(self):
         cleaned_data = getattr(self, "cleaned_data", {})
-        return bool(cleaned_data.get("weight") is not None and cleaned_data.get("height") is not None)
+        return bool(
+            cleaned_data.get("weight") is not None
+            and cleaned_data.get("height") is not None
+        )
 
 
 class BaseMassMeasurementFormSet(forms.BaseFormSet):

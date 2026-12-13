@@ -21,7 +21,7 @@
     <tbody>
         {% for metrica in object_list %}
         <tr>
-            <td>{{ metrica.visit.patient.name }}</td>
+            <td><a href="{% url 'patients:detail' metrica.visit.patient.id %}">{{ metrica.visit.patient.name }}</a></td>
             <td>{{ metrica.visit.date }}</td>
             <td>{{ metrica.weight|floatformat:2|default:"N/A" }}</td>
             <td>{{ metrica.height|floatformat:2|default:"N/A" }}</td>
