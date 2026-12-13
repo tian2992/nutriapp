@@ -416,7 +416,7 @@ class Metric(models.Model):
     """
 
     weight = models.FloatField(
-        verbose_name="Peso (kg)",
+        verbose_name="Peso",
         validators=[MinValueValidator(0.5), MaxValueValidator(150)],
     )
     height = models.FloatField(

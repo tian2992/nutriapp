@@ -13,9 +13,9 @@
         <h1 class="h3 mb-0">{% translate "Jornada de Medición Masiva" %}</h1>
         <p class="text-muted mb-0">
             <strong>{% translate "Comunidad:" %}</strong> <a href="{% url 'communities:detail' community.id %}">{{ community.name }}</a> ({{ community.municipality }}, {{ community.department }})
-            {% if jornada %}
-                &middot; <a href="{% url 'communities:jornada' community.id jornada.id %}">{% translate "Ver jornada en curso" %}</a>
-            {% endif %}
+            <span id="jornada-in-progress"{% if not jornada %} hidden{% endif %}>
+                &middot; <a id="jornada-in-progress-link" href="{% if jornada %}{% url 'communities:jornada' community.id jornada.id %}{% else %}#{% endif %}">{% translate "Ver jornada en curso" %}</a>
+            </span>
         </p>
     </div>
     <div>
@@ -37,16 +37,20 @@
     </div>
 </div>
 
-<form method="post" id="massVisitForm">
+<form method="post" id="massVisitForm" data-msg-save-failed="{% translate 'No se pudo guardar. Intente de nuevo.' %}">
     {% csrf_token %}
     <input type="hidden" name="jornada_id" value="{{ jornada_id }}">
 
     <!-- Master Record / Header Card -->
-    <div class="card mb-4 shadow-sm">
+    <div class="card mb-4 shadow-sm" id="mass-header-card">
         <div class="card-header bg-light">
-            <h5 class="card-title mb-0">{% translate "Datos Generales de la Jornada" %}</h5>
+            <h5 class="card-title mb-0">
+                {% translate "Datos Generales de la Jornada" %}
+                <span id="mass-header-unsaved" class="badge bg-warning text-dark ms-2 d-none">{% translate "Sin guardar" %}</span>
+            </h5>
         </div>
         <div class="card-body">
+            <div id="mass-header-errors" class="alert alert-danger d-none" role="alert"></div>
             <div class="row g-3">
                 <div class="col-md-3">
                     <label class="form-label fw-bold" for="{{ header_form.date.id_for_label }}">{{ header_form.date.label }}</label>
@@ -108,7 +112,6 @@
                         </th>
                         <th style="width: 110px;">{% translate "Talla (cm) *" %}</th>
                         <th style="width: 130px;">{% translate "Posición" %}</th>
-                        <th style="width: 95px;">{% translate "MUAC (cm)" %}</th>
                         <th style="width: 70px;" class="text-center">{% translate "Edema" %}</th>
                         <th>{% translate "Notas / Observaciones" %}</th>
                         <th style="width: 160px;">{% translate "Estado / Guardar" %}</th>
@@ -118,6 +121,7 @@
                     {% for form, pdata in rows %}
                     <tr id="patient-row-{{ pdata.patient.id }}"
                         data-search-text="{{ pdata.patient.name }} {{ pdata.patient.code }} {{ pdata.patient.mother_name|default:pdata.patient.family.responsible_name|default:'' }}"
+                        data-saved="{% if pdata.saved %}1{% else %}0{% endif %}"
                         class="{% if form.errors %}table-danger{% elif pdata.saved %}table-success{% endif %}">
                         {{ form.patient_id }}
                         <td class="fw-bold">{{ pdata.patient.code }}</td>
@@ -160,12 +164,6 @@
                                 <div class="text-danger small">{{ form.standing_or_upright.errors }}</div>
                             {% endif %}
                         </td>
-                        <td>
-                            {{ form.muac }}
-                            {% if form.muac.errors %}
-                                <div class="text-danger small">{{ form.muac.errors }}</div>
-                            {% endif %}
-                        </td>
                         <td class="text-center">
                             <div class="form-check d-flex justify-content-center">
                                 {{ form.edema }}
@@ -177,23 +175,26 @@
                                 <div class="text-danger small">{{ form.non_field_errors }}</div>
                             {% endif %}
                         </td>
-                        <td class="small">
-                            {% if pdata.saved %}
-                                <div class="mb-1 text-success fw-semibold">✓ {% translate "Guardado" %}</div>
-                                {% if pdata.status_info %}
+                        <td class="small" aria-live="polite">
+                            <div class="row-saved-label mb-1 text-success fw-semibold {% if not pdata.saved %}d-none{% endif %}">✓ {% translate "Guardado" %}</div>
+                            <div class="row-badges mb-1 {% if not pdata.saved %}d-none{% endif %}">
+                                {% if pdata.saved and pdata.status_info %}
                                     {% for badge in pdata.status_info.badges %}
                                         <span class="badge bg-{{ badge.class }}">{{ badge.text }}</span>
                                     {% endfor %}
                                 {% endif %}
-                            {% endif %}
-                            <button type="submit" name="save_row" value="{{ pdata.patient.id }}" class="btn btn-sm btn-outline-primary mt-1">
+                            </div>
+                            <div class="row-unsaved-label mb-1 fw-semibold d-none">{% translate "Sin guardar" %}</div>
+                            <div class="row-save-error text-danger small d-none"></div>
+                            <button type="submit" name="save_row" value="{{ pdata.patient.id }}" class="btn btn-sm btn-outline-primary mt-1"
+                                data-save-label="{% translate 'Guardar' %}" data-saving-label="{% translate 'Guardando…' %}">
                                 {% translate "Guardar" %}
                             </button>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="12" class="text-center text-muted py-4">
+                        <td colspan="11" class="text-center text-muted py-4">
                             {% translate "No hay niños registrados en esta comunidad para ingresar mediciones." %}
                         </td>
                     </tr>
@@ -212,11 +213,21 @@
     </div>
 </form>
 
+<script src="{% static '/js/weight_unit_converter.js' %}"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function() {
     const table = document.getElementById("massEntryTable");
+    const form = document.getElementById("massVisitForm");
     const filterInput = document.getElementById("mass-visit-q");
     const clearBtn = document.getElementById("mass-visit-q-clear");
+    const headerCard = document.getElementById("mass-header-card");
+    const headerErrors = document.getElementById("mass-header-errors");
+    const headerUnsaved = document.getElementById("mass-header-unsaved");
+    const snapshots = new Map();
+    let headerSnap = null;
+    let saving = false;
+    let leavingOnPurpose = false;
+    const BADGE_KINDS = ["success", "warning", "danger", "secondary", "info", "primary"];
 
     function applyFilter() {
         if (!table || !filterInput) return;
@@ -238,35 +249,289 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     // Fast keyboard navigation: pressing Enter moves down to the same input in the next row
-    if (!table) return;
-    table.addEventListener("keydown", function(e) {
-        if (e.key === "Enter" && !["TEXTAREA", "BUTTON"].includes(e.target.tagName)) {
-            e.preventDefault();
-            const currentInput = e.target;
-            const currentCell = currentInput.closest("td");
-            const currentRow = currentCell ? currentCell.closest("tr") : null;
-            if (currentRow) {
-                const cellIndex = Array.from(currentRow.children).indexOf(currentCell);
-                let nextRow = currentRow.nextElementSibling;
-                while (nextRow && nextRow.style.display === "none") {
-                    nextRow = nextRow.nextElementSibling;
-                }
-                if (nextRow) {
-                    const nextCell = nextRow.children[cellIndex];
-                    if (nextCell) {
-                        const nextInput = nextCell.querySelector("input, select");
-                        if (nextInput) {
-                            nextInput.focus();
-                            if (nextInput.select) nextInput.select();
+    if (table) {
+        table.addEventListener("keydown", function(e) {
+            if (e.key === "Enter" && !["TEXTAREA", "BUTTON"].includes(e.target.tagName)) {
+                e.preventDefault();
+                const currentInput = e.target;
+                const currentCell = currentInput.closest("td");
+                const currentRow = currentCell ? currentCell.closest("tr") : null;
+                if (currentRow) {
+                    const cellIndex = Array.from(currentRow.children).indexOf(currentCell);
+                    let nextRow = currentRow.nextElementSibling;
+                    while (nextRow && nextRow.style.display === "none") {
+                        nextRow = nextRow.nextElementSibling;
+                    }
+                    if (nextRow) {
+                        const nextCell = nextRow.children[cellIndex];
+                        if (nextCell) {
+                            const nextInput = nextCell.querySelector("input, select");
+                            if (nextInput) {
+                                nextInput.focus();
+                                if (nextInput.select) nextInput.select();
+                            }
                         }
                     }
                 }
             }
+        });
+    }
+
+    function rows() {
+        return table ? table.querySelectorAll("tbody tr[data-search-text]") : [];
+    }
+
+    function fieldValue(row, suffix) {
+        const el = row.querySelector('[name$="-' + suffix + '"]');
+        return el ? (el.value || "").trim() : "";
+    }
+
+    function currentUnit() {
+        return window.WeightUnitConverter ? window.WeightUnitConverter.getPreferredUnit() : "kg";
+    }
+
+    function takeRowSnapshot(row) {
+        snapshots.set(row, {
+            unit: currentUnit(),
+            weight: fieldValue(row, "weight"),
+            height: fieldValue(row, "height"),
+            standing: fieldValue(row, "standing_or_upright"),
+            edema: fieldValue(row, "edema"),
+            notes: fieldValue(row, "notes"),
+        });
+    }
+
+    function headerValues() {
+        function val(name) {
+            const el = headerCard ? headerCard.querySelector('[name="' + name + '"]') : null;
+            return el ? el.value : "";
         }
+        return {date: val("date"), responsible: val("responsible_name"), notes: val("notes")};
+    }
+
+    // Compare weight in the unit on screen. The kg/lb toggle rewrites the input
+    // with the same conversion, so a unit change alone is not an edit.
+    function weightMatches(snap, row) {
+        const current = fieldValue(row, "weight");
+        const unit = currentUnit();
+        if (unit === snap.unit) return current === snap.weight;
+        const W = window.WeightUnitConverter;
+        if (!W) return current === snap.weight;
+        const parsed = W.parseWeight(snap.weight);
+        if (parsed === null) return current === "";
+        let converted = snap.weight;
+        if (snap.unit === "kg" && unit === "lb") converted = W.formatWeight(W.kgToLb(parsed));
+        else if (snap.unit === "lb" && unit === "kg") converted = W.formatWeight(W.lbToKg(parsed));
+        return current === converted;
+    }
+
+    function rowIsDirty(row) {
+        const snap = snapshots.get(row);
+        if (!snap) return false;
+        return !weightMatches(snap, row)
+            || fieldValue(row, "height") !== snap.height
+            || fieldValue(row, "standing_or_upright") !== snap.standing
+            || fieldValue(row, "edema") !== snap.edema
+            || fieldValue(row, "notes") !== snap.notes;
+    }
+
+    function headerIsDirty() {
+        if (!headerSnap) return false;
+        const now = headerValues();
+        return now.date !== headerSnap.date
+            || now.responsible !== headerSnap.responsible
+            || now.notes !== headerSnap.notes;
+    }
+
+    function refreshRow(row) {
+        const dirty = rowIsDirty(row);
+        const saved = row.dataset.saved === "1";
+        row.classList.toggle("table-warning", dirty);
+        row.classList.toggle("mass-row-unsaved", dirty);
+        row.classList.toggle("table-success", saved && !dirty);
+        const unsavedLabel = row.querySelector(".row-unsaved-label");
+        const savedLabel = row.querySelector(".row-saved-label");
+        const badges = row.querySelector(".row-badges");
+        if (unsavedLabel) unsavedLabel.classList.toggle("d-none", !dirty);
+        if (savedLabel) savedLabel.classList.toggle("d-none", !(saved && !dirty));
+        if (badges) badges.classList.toggle("d-none", !(saved && !dirty));
+    }
+
+    function refreshHeader() {
+        if (headerUnsaved) headerUnsaved.classList.toggle("d-none", !headerIsDirty());
+    }
+
+    function anyDirty() {
+        if (headerIsDirty()) return true;
+        let dirty = false;
+        rows().forEach(function(row) {
+            if (rowIsDirty(row)) dirty = true;
+        });
+        return dirty;
+    }
+
+    function showLines(el, lines) {
+        if (!el) return;
+        el.replaceChildren();
+        if (!lines || !lines.length) {
+            el.classList.add("d-none");
+            return;
+        }
+        lines.forEach(function(line, i) {
+            if (i) el.appendChild(document.createElement("br"));
+            el.appendChild(document.createTextNode(line));
+        });
+        el.classList.remove("d-none");
+    }
+
+    function setBadges(row, badges) {
+        const box = row.querySelector(".row-badges");
+        if (!box) return;
+        box.replaceChildren();
+        (badges || []).forEach(function(badge) {
+            const span = document.createElement("span");
+            const kind = BADGE_KINDS.indexOf(badge.class) === -1 ? "secondary" : badge.class;
+            span.className = "badge bg-" + kind;
+            span.textContent = badge.text || "";
+            box.appendChild(span);
+        });
+    }
+
+    function setBusy(on) {
+        if (!form) return;
+        form.querySelectorAll('button[name="save_row"], button.btn-success').forEach(function(btn) {
+            btn.disabled = on;
+        });
+    }
+
+    function formDataForSave(patientId) {
+        const fd = new FormData(form);
+        const W = window.WeightUnitConverter;
+        if (W && W.getPreferredUnit() === "lb") {
+            rows().forEach(function(row) {
+                const input = row.querySelector('input[name$="-weight"]');
+                if (!input) return;
+                const parsed = W.parseWeight(input.value);
+                fd.set(input.name, parsed === null ? "" : W.formatWeight(W.lbToKg(parsed)));
+            });
+        }
+        fd.set("save_row", patientId);
+        return fd;
+    }
+
+    function markRowSaved(row, badges) {
+        takeRowSnapshot(row);
+        row.dataset.saved = "1";
+        setBadges(row, badges);
+        showLines(row.querySelector(".row-save-error"), []);
+        refreshRow(row);
+    }
+
+    function saveRow(button) {
+        const row = button.closest("tr");
+        if (!row || !form || saving) return;
+        saving = true;
+        button.textContent = button.getAttribute("data-saving-label") || button.textContent;
+        setBusy(true);
+        fetch(form.action, {
+            method: "POST",
+            body: formDataForSave(button.value),
+            headers: {
+                "X-Requested-With": "XMLHttpRequest",
+                "Accept": "application/json",
+            },
+            credentials: "same-origin",
+        }).then(function(response) {
+            return response.json().then(function(data) {
+                return {ok: response.ok, data: data};
+            });
+        }).then(function(result) {
+            const data = result.data || {};
+            if (result.ok && data.ok) {
+                const hidden = form.querySelector('input[name="jornada_id"]');
+                if (hidden) hidden.value = data.jornada_id;
+                const wrap = document.getElementById("jornada-in-progress");
+                const link = document.getElementById("jornada-in-progress-link");
+                if (wrap && link && data.jornada_url) {
+                    link.href = data.jornada_url;
+                    wrap.hidden = false;
+                }
+                headerSnap = headerValues();
+                refreshHeader();
+                showLines(headerErrors, []);
+                markRowSaved(row, data.badges);
+                return;
+            }
+            const lines = (data.row_errors || []).slice();
+            if (data.message) lines.push(data.message);
+            showLines(row.querySelector(".row-save-error"), lines.length ? lines : [form.dataset.msgSaveFailed]);
+            showLines(headerErrors, data.header_errors || []);
+        }).catch(function() {
+            showLines(row.querySelector(".row-save-error"), [form.dataset.msgSaveFailed]);
+        }).finally(function() {
+            saving = false;
+            button.textContent = button.getAttribute("data-save-label") || button.textContent;
+            setBusy(false);
+        });
+    }
+
+    if (table) {
+        rows().forEach(takeRowSnapshot);
+        table.addEventListener("input", function(e) {
+            const row = e.target.closest("tr[data-search-text]");
+            if (row) refreshRow(row);
+        });
+        table.addEventListener("change", function(e) {
+            const row = e.target.closest("tr[data-search-text]");
+            if (row) refreshRow(row);
+        });
+    }
+    headerSnap = headerValues();
+    if (headerCard) {
+        headerCard.addEventListener("input", refreshHeader);
+        headerCard.addEventListener("change", refreshHeader);
+    }
+
+    const unitToggle = document.getElementById("mass-unit-toggle");
+    if (unitToggle) {
+        // Registered after the converter, so inputs are already rewritten.
+        unitToggle.addEventListener("click", function() {
+            rows().forEach(function(row) {
+                const snap = snapshots.get(row);
+                if (snap && weightMatches(snap, row)) {
+                    snap.unit = currentUnit();
+                    snap.weight = fieldValue(row, "weight");
+                }
+                refreshRow(row);
+            });
+        });
+    }
+
+    if (form) {
+        // Capture so a per-row save never reaches the converter, which rewrites lb inputs to kg on submit.
+        form.addEventListener("submit", function(e) {
+            if (saving) {
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+            const submitter = e.submitter;
+            if (submitter && submitter.name === "save_row") {
+                e.preventDefault();
+                e.stopPropagation();
+                saveRow(submitter);
+                return;
+            }
+            leavingOnPurpose = true;
+        }, true);
+    }
+
+    window.addEventListener("beforeunload", function(e) {
+        if (leavingOnPurpose || !anyDirty()) return;
+        e.preventDefault();
+        e.returnValue = "";
     });
 });
 </script>
-
-<script src="{% static '/js/weight_unit_converter.js' %}"></script>
 
 {% endblock %}

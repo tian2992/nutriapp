@@ -55,9 +55,7 @@ class JornadaDataPreservationE2ETests(PlaywrightTestCase):
             visit=ana_visit, weight=11.5, height=82.0, standing_or_upright=True
         )
 
-        jornada_url = (
-            f"{self.live_server_url}/communities/{self.community.id}/jornada/{jornada.id}/"
-        )
+        jornada_url = f"{self.live_server_url}/communities/{self.community.id}/jornada/{jornada.id}/"
         self.page.goto(jornada_url)
         self.page.wait_for_load_state("networkidle")
         self.assertIn(
@@ -88,7 +86,9 @@ class JornadaDataPreservationE2ETests(PlaywrightTestCase):
         self.assertEqual(ana_metric.weight, 11.5)
         self.assertEqual(ana_metric.height, 82.0)
         self.assertFalse(
-            Metric.objects.filter(visit__patient=self.carla, visit__multiple_visit=jornada).exists(),
+            Metric.objects.filter(
+                visit__patient=self.carla, visit__multiple_visit=jornada
+            ).exists(),
             "Incluir must not invent a measurement for the new child",
         )
         self.assertIn("Carla Preservacion", self.page.content())
@@ -107,21 +107,27 @@ class JornadaDataPreservationE2ETests(PlaywrightTestCase):
         self.page.fill("#id_rows-0-height", "85.0")
         self.page.select_option("#id_rows-0-standing_or_upright", "True")
 
-        # Save Ana individually; Beto/Carla typed values must survive the re-render.
+        # Save Ana individually; Beto/Carla typed values stay in the form (no reload).
         self.page.fill("#id_rows-1-weight", "10.5")
         self.page.fill("#id_rows-1-height", "78.0")
         self.page.fill("#id_rows-1-notes", "borrador beto")
 
         ana_row = self.page.locator("#patient-row-" + str(self.ana.id))
         ana_row.get_by_role("button", name="Guardar").click()
-        self.page.wait_for_load_state("networkidle")
+        ana_row.locator(".row-saved-label").wait_for(state="visible")
 
-        self.assertEqual(MultipleVisit.objects.filter(community=self.community).count(), 1)
+        self.assertEqual(
+            MultipleVisit.objects.filter(community=self.community).count(), 1
+        )
         jornada = MultipleVisit.objects.get(community=self.community)
-        ana_metric = Metric.objects.get(visit__patient=self.ana, visit__multiple_visit=jornada)
+        ana_metric = Metric.objects.get(
+            visit__patient=self.ana, visit__multiple_visit=jornada
+        )
         self.assertEqual(ana_metric.weight, 12.0)
         self.assertEqual(ana_metric.height, 85.0)
-        self.assertFalse(Visit.objects.filter(patient=self.beto, multiple_visit=jornada).exists())
+        self.assertFalse(
+            Visit.objects.filter(patient=self.beto, multiple_visit=jornada).exists()
+        )
 
         # Draft values for Beto must still be in the form after per-row save.
         self.assertEqual(self.page.input_value("#id_rows-1-weight"), "10.5")
@@ -137,7 +143,9 @@ class JornadaDataPreservationE2ETests(PlaywrightTestCase):
         self.page.locator("#massVisitForm button.btn-success").click()
         self.page.wait_for_load_state("networkidle")
 
-        self.assertEqual(MultipleVisit.objects.filter(community=self.community).count(), 1)
+        self.assertEqual(
+            MultipleVisit.objects.filter(community=self.community).count(), 1
+        )
         jornada.refresh_from_db()
         self.assertEqual(Visit.objects.filter(multiple_visit=jornada).count(), 3)
 
@@ -145,13 +153,17 @@ class JornadaDataPreservationE2ETests(PlaywrightTestCase):
         self.assertEqual(ana_metric.weight, 12.0)
         self.assertEqual(ana_metric.height, 85.0)
 
-        beto_metric = Metric.objects.get(visit__patient=self.beto, visit__multiple_visit=jornada)
+        beto_metric = Metric.objects.get(
+            visit__patient=self.beto, visit__multiple_visit=jornada
+        )
         self.assertEqual(beto_metric.weight, 10.5)
         self.assertEqual(beto_metric.height, 78.0)
         beto_visit = Visit.objects.get(patient=self.beto, multiple_visit=jornada)
         self.assertEqual(beto_visit.notes, "borrador beto")
 
-        carla_metric = Metric.objects.get(visit__patient=self.carla, visit__multiple_visit=jornada)
+        carla_metric = Metric.objects.get(
+            visit__patient=self.carla, visit__multiple_visit=jornada
+        )
         self.assertEqual(carla_metric.weight, 9.0)
         self.assertEqual(carla_metric.height, 70.0)
 
@@ -161,3 +173,27 @@ class JornadaDataPreservationE2ETests(PlaywrightTestCase):
             ),
             f"expected redirect to jornada detail, got {self.page.url}",
         )
+
+    def test_filled_unsaved_row_is_highlighted_and_leaving_warns(self):
+        mass_url = f"{self.live_server_url}/communities/{self.community.id}/mass-visit/"
+        self.page.goto(mass_url)
+        self.page.wait_for_load_state("networkidle")
+        self.page.fill("#id_date", "2026-08-17")
+        self.page.fill("#id_rows-1-weight", "10.5")
+        self.page.fill("#id_rows-1-height", "78.0")
+
+        beto_row = self.page.locator("#patient-row-" + str(self.beto.id))
+        ana_row = self.page.locator("#patient-row-" + str(self.ana.id))
+        self.assertIn("table-warning", beto_row.get_attribute("class") or "")
+        self.assertIn("Sin guardar", beto_row.inner_text())
+        self.assertNotIn("table-warning", ana_row.get_attribute("class") or "")
+
+        dialogs = []
+
+        def on_dialog(dialog):
+            dialogs.append(dialog.type)
+            dialog.accept()
+
+        self.page.on("dialog", on_dialog)
+        self.page.get_by_role("link", name="Volver al Listado").first.click()
+        self.assertEqual(dialogs, ["beforeunload"])
