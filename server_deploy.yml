@@ -185,10 +185,47 @@
       tags:
         - app_setup
 
+    - name: Ensure migrations directory is owned by UID 1000
+      file:
+        path: "{{ project_dir }}/nutriapp/anthrocalc/migrations"
+        state: directory
+        owner: 1000
+        group: 1000
+        mode: '0755'
+        recurse: yes
+      tags:
+        - app_setup
+        - django_setup
+
+    - name: Build Docker images
+      command: docker compose -f {{ project_dir }}/docker-compose.yaml build
+      args:
+        chdir: "{{ project_dir }}"
+      tags:
+        - app_setup
+
+    # entrypoint.sh migrates before the command. Doing that before the new
+    # migration file exists prints the "not yet reflected in a migration"
+    # warning. --entrypoint skips it; the web container starts only after.
+    - name: Run Django makemigrations
+      command: docker compose -f {{ project_dir }}/docker-compose.yaml run --rm --entrypoint python web manage.py makemigrations
+      args:
+        chdir: "{{ project_dir }}"
+      tags:
+        - app_setup
+        - django_setup
+
+    - name: Run Django migrations
+      command: docker compose -f {{ project_dir }}/docker-compose.yaml run --rm --entrypoint python web manage.py migrate --noinput
+      args:
+        chdir: "{{ project_dir }}"
+      tags:
+        - app_setup
+        - django_setup
+
     - name: Start Docker Compose stack
       community.docker.docker_compose_v2:
         project_src: "{{ project_dir }}"
-        build: always
         state: present
       tags:
         - app_setup
@@ -218,32 +255,8 @@
       tags:
         - app_setup
 
-    - name: Ensure migrations directory is owned by UID 1000
-      file:
-        path: "{{ project_dir }}/nutriapp/anthrocalc/migrations"
-        owner: 1000
-        group: 1000
-        recurse: yes
-      tags:
-        - app_setup
-
-    # Django initialization tasks
     - name: Collect static files for the web app
       command: docker compose -f {{ project_dir }}/docker-compose.yaml run --rm web python manage.py collectstatic --noinput
-      args:
-        chdir: "{{ project_dir }}"
-      tags:
-        - django_setup
-
-    - name: Run Django makemigrations
-      command: docker compose -f {{ project_dir }}/docker-compose.yaml run --rm web python manage.py makemigrations
-      args:
-        chdir: "{{ project_dir }}"
-      tags:
-        - django_setup
-
-    - name: Run Django migrations
-      command: docker compose -f {{ project_dir }}/docker-compose.yaml run --rm web python manage.py migrate
       args:
         chdir: "{{ project_dir }}"
       tags:
