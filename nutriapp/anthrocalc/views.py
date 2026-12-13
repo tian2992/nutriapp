@@ -384,6 +384,13 @@ class VisitCreation(CreateView):
             initial["patient"] = self.request.GET["patient"]
         return initial
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        patient_id = self.request.GET.get("patient")
+        if patient_id:
+            context["patient"] = Patient.objects.filter(pk=patient_id).first()
+        return context
+
     def form_valid(self, form):
         if self.request.user.is_authenticated:
             form.instance.entered_by = self.request.user
@@ -468,7 +475,9 @@ class MetricCreation(CreateView):
                 entered_by=entered_by,
             )
             form.instance.visit = visit
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        form.save_observaciones(self.object.visit)
+        return response
 
     def get_success_url(self):
         return reverse("visits:detail", args=(self.object.visit.id,))
@@ -480,6 +489,14 @@ class MetricCreation(CreateView):
 class MetricUpdate(UpdateView):
     model = Metric
     form_class = MetricForm
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("visit__patient")
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        form.save_observaciones(self.object.visit)
+        return response
 
     def get_success_url(self):
         return reverse("visits:detail", args=(self.object.visit.id,))

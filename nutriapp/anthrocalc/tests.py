@@ -292,6 +292,53 @@ class MetricCreationTests(BaseAuthenticatedTestCase):
         metric = Metric.objects.get(visit=visit)
         self.assertEqual(metric.weight, 11.0)
 
+    def test_metric_edit_shows_child_and_date_and_saves_observaciones(self):
+        visit = Visit.objects.create(
+            patient=self.patient,
+            date=datetime.datetime(2026, 8, 17, 18, 0, tzinfo=datetime.timezone.utc),
+            notes="nota previa",
+        )
+        metric = Metric.objects.create(visit=visit, weight=10.0, height=80.0)
+        create_page = self.client.get(reverse("metrics:new") + f"?visit={visit.id}")
+        self.assertContains(
+            create_page, '<h1 class="h3 mb-3">Test Patient - 2026-08-17</h1>'
+        )
+        edit_url = reverse("metrics:edit", args=[metric.id])
+        page = self.client.get(edit_url)
+        self.assertContains(page, '<h1 class="h3 mb-3">Test Patient - 2026-08-17</h1>')
+        self.assertContains(page, "nota previa")
+
+        response = self.client.post(
+            edit_url,
+            {
+                "visit": visit.id,
+                "weight": 10.5,
+                "height": 80.0,
+                "standing_or_upright": True,
+                "observaciones": "tos leve",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        visit.refresh_from_db()
+        metric.refresh_from_db()
+        self.assertEqual(visit.notes, "tos leve")
+        self.assertEqual(metric.weight, 10.5)
+
+    def test_create_metric_with_implicit_visit_saves_observaciones(self):
+        response = self.client.post(
+            reverse("metrics:new"),
+            {
+                "patient": self.patient.id,
+                "weight": 11.0,
+                "height": 80.0,
+                "standing_or_upright": True,
+                "observaciones": "sin apetito",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        visit = Visit.objects.get(patient=self.patient)
+        self.assertEqual(visit.notes, "sin apetito")
+
     def test_create_metric_fails_without_visit_or_patient(self):
         url = reverse("metrics:new")
         data = {
@@ -398,6 +445,17 @@ class VisitJornadaFilterTests(BaseAuthenticatedTestCase):
         jornada_qs = response.context["form"].fields["multiple_visit"].queryset
         self.assertIn(self.mv_a, jornada_qs)
         self.assertNotIn(self.mv_b, jornada_qs)
+        self.assertContains(response, '<h1 class="h3 mb-3">Niño A</h1>')
+        self.assertContains(response, "Observaciones")
+
+    def test_visit_edit_title_is_child_name_and_date(self):
+        visit = Visit.objects.create(
+            patient=self.patient,
+            date=datetime.datetime(2026, 8, 17, 18, 0, tzinfo=datetime.timezone.utc),
+        )
+        response = self.client.get(reverse("visits:edit", args=[visit.id]))
+        self.assertContains(response, '<h1 class="h3 mb-3">Niño A - 2026-08-17</h1>')
+        self.assertContains(response, "Observaciones")
 
     def test_visit_detail_assigns_jornada_from_same_community(self):
         visit = Visit.objects.create(patient=self.patient, date=timezone.now())
