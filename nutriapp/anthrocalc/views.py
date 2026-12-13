@@ -37,8 +37,9 @@ from .person_utils import (
     calculate_age_at_date,
     fetch_historical_metrics,
     fetch_metrics_from_visits,
+    format_age_days,
     format_age_full,
-    format_age_string,
+    format_age_years_months,
     get_nutritional_status,
 )
 
@@ -693,7 +694,9 @@ class CommunityDetail(DetailView):
                 {
                     "patient": patient,
                     "age_months": age_info.get("months"),
-                    "age_str": format_age_string(age_info),
+                    "age_str": format_age_years_months(age_info),
+                    "age_full": format_age_full(age_info),
+                    "age_days": format_age_days(age_info),
                     "prev_visit": prev_visit,
                     "prev_metric": prev_metric,
                     "latest_visit": latest_visit,
@@ -980,7 +983,9 @@ class CommunityMassVisit(View):
                 {
                     "patient": p,
                     "age_months": age_info.get("months"),
-                    "age_str": format_age_string(age_info),
+                    "age_str": format_age_years_months(age_info),
+                    "age_full": format_age_full(age_info),
+                    "age_days": format_age_days(age_info),
                     "prev_visit": prev_visit,
                     "prev_metric": prev_metric,
                     "saved": saved_metric is not None,

@@ -27,8 +27,10 @@ from .models import (
 )
 from .person_utils import (
     calculate_age_at_date,
+    format_age_days,
     format_age_full,
     format_age_string,
+    format_age_years_months,
     get_nutritional_status,
 )
 
@@ -68,6 +70,25 @@ class AgeFormattingTests(TestCase):
         self.assertEqual(format_age_full(None), "")
         self.assertEqual(format_age_string({"months": None}), "")
 
+    def test_years_and_months_keeps_leftover_months(self):
+        with override("es"):
+            self.assertEqual(
+                format_age_years_months({"months": 27, "days": 5}), "2 as 3 meses"
+            )
+            self.assertEqual(
+                format_age_years_months({"months": 12, "days": 10}), "1 a"
+            )
+            self.assertEqual(
+                format_age_years_months({"months": 3, "days": 2}), "3 meses"
+            )
+
+    def test_age_days_uses_total_days(self):
+        with override("es"):
+            self.assertEqual(format_age_days({"dob_days": 400}), "400 días")
+            self.assertEqual(format_age_days({"dob_days": 1}), "1 d")
+        self.assertEqual(format_age_days({}), "")
+        self.assertEqual(format_age_days(None), "")
+
     def test_english_translations(self):
         with override("en"):
             self.assertEqual(format_age_string({"months": 5, "days": 10}), "5 months")
@@ -75,6 +96,10 @@ class AgeFormattingTests(TestCase):
             self.assertEqual(
                 format_age_full({"months": 27, "days": 5}), "2 years 3 months 5 days"
             )
+            self.assertEqual(
+                format_age_years_months({"months": 27, "days": 5}), "2 years 3 months"
+            )
+            self.assertEqual(format_age_days({"dob_days": 400}), "400 days")
 
 
 class BaseAuthenticatedTestCase(TestCase):
@@ -597,6 +622,10 @@ class CommunityViewsTests(BaseAuthenticatedTestCase):
         self.assertContains(response, "Anita Gómez")
         self.assertContains(response, "PAC001")
         self.assertContainsFloats(response, "12.5", "88.0")
+        age = calculate_age_at_date(self.patient, timezone.now().date())
+        self.assertContains(response, format_age_years_months(age))
+        self.assertContains(response, f'title="{format_age_full(age)}"')
+        self.assertContains(response, f'title="{format_age_days(age)}"')
 
     def test_community_roster_sort_by_name_or_dob(self):
         Patient.objects.create(
@@ -1087,6 +1116,10 @@ class MassMeasurementAndJornadaTests(BaseAuthenticatedTestCase):
         self.assertContains(response, "row-unsaved-label")
         self.assertContains(response, "beforeunload")
         self.assertNotContains(response, "MUAC")
+        age = calculate_age_at_date(self.p1, timezone.now().date())
+        self.assertContains(response, format_age_years_months(age))
+        self.assertContains(response, f'title="{format_age_full(age)}"')
+        self.assertContains(response, f'title="{format_age_days(age)}"')
 
     def test_mass_visit_post_batch_saves_measurements_and_skips_empty(self):
         data = {

@@ -99,7 +99,7 @@
                         <th style="width: 80px;">{% translate "Código" %}</th>
                         <th>{% translate "Nombre del Niño" %}</th>
                         <th>{% translate "Tutor / Madre" %}</th>
-                        <th style="width: 100px;">{% translate "Fec. Nac." %}</th>
+                        <th>{% translate "Fec. Nac." %}</th>
                         <th style="width: 130px;" class="text-center table-secondary text-dark">{% translate "Ant: Peso / Talla" %}</th>
                         <th style="width: 140px;">
                             <div class="d-flex align-items-center justify-content-between">
@@ -131,10 +131,10 @@
                             </a>
                         </td>
                         <td>{{ pdata.patient.mother_name|default:pdata.patient.family.responsible_name|default:"-" }}</td>
-                        <td class="small">
-                            {{ pdata.patient.dob|date:"Y-m-d" }}
+                        <td class="small text-nowrap">
+                            <span{% if pdata.age_days %} title="{{ pdata.age_days }}"{% endif %}>{{ pdata.patient.dob|date:"Y-m-d" }}</span>
                             {% if pdata.age_str %}
-                                <span class="text-muted">({{ pdata.age_str }})</span>
+                                <span class="text-muted"{% if pdata.age_full %} title="{{ pdata.age_full }}"{% endif %}>({{ pdata.age_str }})</span>
                             {% endif %}
                         </td>
                         <td class="small text-center table-secondary text-dark">
