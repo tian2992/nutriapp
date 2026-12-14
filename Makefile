@@ -60,7 +60,7 @@ docker-backup-db: SHELL := /bin/bash
 docker-backup-db: .SHELLFLAGS := -o pipefail -c
 docker-backup-db: ## Compose Postgres: gzipped pg_dump (data/backups/)
 	umask 077; mkdir -p $(BACKUP_DIR)
-	$(COMPOSE) up -d db
+	$(COMPOSE) up -d --wait db
 	umask 077; $(COMPOSE) exec -T db \
 		sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --no-owner --no-acl' \
 		| gzip -c > $(BACKUP_DIR)/nutridb_$(BACKUP_STAMP).sql.gz.tmp \
